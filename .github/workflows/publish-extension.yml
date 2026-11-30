@@ -23,15 +23,11 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      - name: Install dependencies and compile extension
+      - name: Build app and package extension
         run: |
           npm ci
-          npm run compile
-
-      - name: Package .vsix into release folder
-        run: |
-          mkdir -p release
-          npx @vscode/vsce package --out release/
+          npm run build
+          npm run package:extension
 
       - name: Upload release folder artifact
         uses: actions/upload-artifact@v4
