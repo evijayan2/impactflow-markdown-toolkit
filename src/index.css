@@ -1,0 +1,373 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-serif: "Source Serif 4", Georgia, Cambria, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Custom scrollbar for clean workbench panels */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+/* Base preview surface styling (extended dynamically by selected theme + user CSS) */
+.marklens-preview {
+  background-color: var(--ml-bg, #ffffff);
+  color: var(--ml-fg, #0f172a);
+  font-family: var(--ml-font-body, var(--font-sans));
+  font-size: var(--ml-font-size, 15.5px);
+  line-height: var(--ml-line-height, 1.7);
+}
+
+.marklens-preview-inner {
+  max-width: var(--ml-max-width, 76ch);
+  margin: 0 auto;
+}
+
+.marklens-preview h1,
+.marklens-preview h2,
+.marklens-preview h3,
+.marklens-preview h4 {
+  font-family: var(--ml-font-heading, var(--ml-font-body, var(--font-sans)));
+  color: var(--ml-heading, var(--ml-fg, #0f172a));
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  scroll-margin-top: 1.5rem;
+}
+
+.marklens-preview h1 {
+  font-size: 2rem;
+  margin-top: 0.25rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--ml-border, #e2e8f0);
+}
+
+.marklens-preview h2 {
+  font-size: 1.42rem;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--ml-border, #e2e8f0);
+}
+
+.marklens-preview h3 {
+  font-size: 1.15rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.marklens-preview h4 {
+  font-size: 1rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.marklens-preview p {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.marklens-preview a {
+  color: var(--ml-accent, #2563eb);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.marklens-preview a:hover {
+  opacity: 0.85;
+}
+
+.marklens-preview ul,
+.marklens-preview ol {
+  margin: 0 0 1rem 0;
+  padding-left: 1.5rem;
+}
+
+.marklens-preview ul {
+  list-style-type: disc;
+}
+
+.marklens-preview ol {
+  list-style-type: decimal;
+}
+
+.marklens-preview li {
+  margin-bottom: 0.35rem;
+}
+
+.marklens-preview li.task-list-item {
+  list-style-type: none;
+  margin-left: -1.35rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.marklens-preview li.task-list-item input[type="checkbox"] {
+  margin-top: 0.34rem;
+  accent-color: var(--ml-accent, #2563eb);
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.marklens-preview blockquote {
+  margin: 1.15rem 0;
+  padding: 0.85rem 1.15rem;
+  background-color: var(--ml-blockquote-bg, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--ml-border, #e2e8f0);
+  border-radius: 8px;
+  color: var(--ml-muted, #475569);
+}
+
+.marklens-preview blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.marklens-preview hr {
+  border: none;
+  border-top: 1px solid var(--ml-border, #e2e8f0);
+  margin: 1.75rem 0;
+}
+
+.marklens-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--ml-border, #e2e8f0);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.marklens-preview th,
+.marklens-preview td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--ml-border, #e2e8f0);
+  border-right: 1px solid var(--ml-border, #e2e8f0);
+  text-align: left;
+}
+
+.marklens-preview th:last-child,
+.marklens-preview td:last-child {
+  border-right: none;
+}
+
+.marklens-preview tr:last-child td {
+  border-bottom: none;
+}
+
+.marklens-preview th {
+  background-color: var(--ml-table-header, rgba(148, 163, 184, 0.1));
+  font-weight: 600;
+  color: var(--ml-heading, var(--ml-fg, #0f172a));
+}
+
+.marklens-preview :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  background-color: var(--ml-inline-code-bg, rgba(148, 163, 184, 0.15));
+  color: var(--ml-inline-code-fg, inherit);
+}
+
+.marklens-preview pre.ml-code-block {
+  margin: 1.15rem 0;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--ml-code-border, var(--ml-border, #e2e8f0));
+  background-color: var(--ml-code-bg, #f8fafc);
+  overflow: hidden;
+}
+
+.marklens-preview .ml-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.85rem;
+  border-bottom: 1px solid var(--ml-code-border, var(--ml-border, #e2e8f0));
+  background-color: var(--ml-code-header-bg, rgba(148, 163, 184, 0.08));
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ml-muted, #64748b);
+}
+
+.marklens-preview .ml-code-copy-btn {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  border-radius: 5px;
+  border: 1px solid var(--ml-border, #cbd5e1);
+  background: transparent;
+  color: var(--ml-fg, #334155);
+  cursor: pointer;
+}
+
+.marklens-preview .ml-code-copy-btn:hover {
+  background-color: rgba(148, 163, 184, 0.16);
+}
+
+.marklens-preview pre.ml-code-block code.hljs {
+  display: block;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 0.86em;
+  line-height: 1.6;
+  background: transparent;
+  color: var(--ml-code-fg, #1e293b);
+}
+
+/* Diagram card wrapper */
+.marklens-preview .ml-diagram-card {
+  margin: 1.35rem 0;
+  border: 1px solid var(--ml-border, #e2e8f0);
+  border-radius: 10px;
+  background-color: var(--ml-diagram-bg, #ffffff);
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+.marklens-preview .ml-diagram-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.85rem;
+  border-bottom: 1px solid var(--ml-border, #e2e8f0);
+  background-color: var(--ml-code-header-bg, rgba(148, 163, 184, 0.06));
+  font-size: 12px;
+  color: var(--ml-muted, #64748b);
+}
+
+.marklens-preview .ml-diagram-stage {
+  padding: 1.15rem;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.marklens-preview .ml-diagram-stage svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Highlight.js token colors mapped via CSS vars so every theme stays legible */
+.marklens-preview .hljs-comment,
+.marklens-preview .hljs-quote {
+  color: var(--ml-tok-comment, #64748b);
+  font-style: italic;
+}
+
+.marklens-preview .hljs-keyword,
+.marklens-preview .hljs-selector-tag,
+.marklens-preview .hljs-literal {
+  color: var(--ml-tok-keyword, #7c3aed);
+  font-weight: 500;
+}
+
+.marklens-preview .hljs-string,
+.marklens-preview .hljs-attr,
+.marklens-preview .hljs-template-tag {
+  color: var(--ml-tok-string, #047857);
+}
+
+.marklens-preview .hljs-number,
+.marklens-preview .hljs-symbol,
+.marklens-preview .hljs-bullet {
+  color: var(--ml-tok-number, #b45309);
+}
+
+.marklens-preview .hljs-title,
+.marklens-preview .hljs-section,
+.marklens-preview .hljs-title\.function_,
+.marklens-preview .hljs-function {
+  color: var(--ml-tok-function, #1d4ed8);
+}
+
+.marklens-preview .hljs-type,
+.marklens-preview .hljs-built_in,
+.marklens-preview .hljs-title\.class_ {
+  color: var(--ml-tok-type, #0369a1);
+}
+
+.marklens-preview .hljs-variable,
+.marklens-preview .hljs-params,
+.marklens-preview .hljs-property {
+  color: var(--ml-tok-var, #0f172a);
+}
+
+/* Print / PDF Export isolation */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .marklens-preview {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+  }
+
+  .marklens-preview pre.ml-code-block,
+  .marklens-preview .ml-diagram-card,
+  .marklens-preview table,
+  .marklens-preview blockquote {
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MarkLens Studio",
+  "description": "VS Code Markdown Preview-First Custom Editor extension builder and live GFM, diagram, and custom CSS theme workbench.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
