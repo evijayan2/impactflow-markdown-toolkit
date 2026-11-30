@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { PRINT_LIGHT_THEME_CSS } from './pdfExport';
 
 export interface ExtensionFile {
   path: string;
@@ -16,7 +17,7 @@ export interface ExtensionBuildConfig {
   defaultOpenBehavior: 'preview' | 'split' | 'source';
 }
 
-const EXTENSION_VERSION = '1.0.0';
+export const EXTENSION_VERSION = '1.0.5';
 
 function escapeXml(raw: string): string {
   return raw
@@ -44,7 +45,7 @@ export function generateContentTypesXml(): string {
 
 export function generateVsixManifestXml(config: ExtensionBuildConfig): string {
   const description =
-    'Preview-first Markdown Custom Editor for VS Code with side-by-side split toggle, GFM, syntax highlighting, custom CSS themes, Mermaid/Graphviz/PlantUML diagrams, and PDF export.';
+    'Preview-first Markdown and Mermaid (.mmd) Custom Editor for VS Code with side-by-side split toggle, GFM, syntax highlighting, system & custom CSS themes, Mermaid/Graphviz/PlantUML diagrams, and PDF export.';
   return `<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
@@ -52,7 +53,8 @@ export function generateVsixManifestXml(config: ExtensionBuildConfig): string {
     <DisplayName>${escapeXml(config.displayName)}</DisplayName>
     <Description xml:space="preserve">${escapeXml(description)}</Description>
     <Categories>Other,Formatters,Visualization</Categories>
-    <Tags>markdown,preview,mermaid,graphviz,plantuml,pdf,gfm</Tags>
+    <Tags>markdown,mermaid,mmd,preview,graphviz,plantuml,pdf,gfm</Tags>
+    <Icon>extension/media/icon.png</Icon>
     <Properties>
       <Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.88.0" />
       <Property Id="Microsoft.VisualStudio.Code.ExtensionDependencies" Value="" />
@@ -68,6 +70,7 @@ export function generateVsixManifestXml(config: ExtensionBuildConfig): string {
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/media/icon.png" Addressable="true" />
   </Assets>
 </PackageManifest>
 `;
@@ -78,14 +81,23 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
     name: config.extensionName,
     displayName: config.displayName,
     description:
-      'Preview-first Markdown Custom Editor for VS Code with side-by-side split toggle, GFM, syntax highlighting, custom CSS themes, Mermaid/Graphviz/PlantUML diagrams, and PDF export.',
+      'Preview-first Markdown & Mermaid (.mmd) Custom Editor for VS Code with side-by-side split toggle, GFM, syntax highlighting, system/custom CSS themes, diagrams, and PDF export.',
     version: EXTENSION_VERSION,
     publisher: config.publisher,
+    license: 'MIT',
+    icon: 'media/icon.png',
     engines: {
       vscode: '^1.88.0',
     },
     categories: ['Other', 'Formatters', 'Visualization'],
-    activationEvents: ['onCustomEditor:marklens.markdownEditor', 'onCommand:marklens.toggleSplitEditor'],
+    keywords: ['markdown', 'mermaid', 'mmd', 'graphviz', 'plantuml', 'pdf', 'gfm', 'preview'],
+    activationEvents: [
+      'onStartupFinished',
+      'onCustomEditor:marklens.markdownEditor',
+      'onLanguage:markdown',
+      'onLanguage:mermaid',
+      'onCommand:marklens.toggleSplitEditor',
+    ],
     main: './out/extension.js',
     contributes: {
       customEditors: [
@@ -93,12 +105,12 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
           viewType: 'marklens.markdownEditor',
           displayName: `${config.displayName} Preview`,
           selector: [
-            {
-              filenamePattern: '*.md',
-            },
-            {
-              filenamePattern: '*.markdown',
-            },
+            { filenamePattern: '*.md' },
+            { filenamePattern: '*.MD' },
+            { filenamePattern: '*.markdown' },
+            { filenamePattern: '*.mmd' },
+            { filenamePattern: '*.MMD' },
+            { filenamePattern: '*.mermaid' },
           ],
           priority: config.defaultOpenBehavior === 'source' ? 'option' : 'default',
         },
@@ -111,17 +123,17 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
         },
         {
           command: 'marklens.openSourceEditor',
-          title: 'MarkLens: Open Raw Markdown Source',
+          title: 'MarkLens: Open Raw Source',
           icon: '$(code)',
         },
         {
           command: 'marklens.exportPdf',
-          title: 'MarkLens: Export Rendered Markdown as PDF',
+          title: 'MarkLens: Export Rendered Preview as PDF',
           icon: '$(file-pdf)',
         },
         {
           command: 'marklens.selectTheme',
-          title: 'MarkLens: Select Reading Theme',
+          title: 'MarkLens: Switch Reading Theme',
           icon: '$(color-mode)',
         },
       ],
@@ -129,22 +141,22 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
         'editor/title': [
           {
             command: 'marklens.toggleSplitEditor',
-            when: 'activeCustomEditorId == marklens.markdownEditor || editorLangId == markdown',
+            when: "activeCustomEditorId == 'marklens.markdownEditor' || editorLangId == 'markdown' || resourceExtname == '.mmd' || resourceExtname == '.mermaid'",
             group: 'navigation@1',
           },
           {
             command: 'marklens.openSourceEditor',
-            when: 'activeCustomEditorId == marklens.markdownEditor',
+            when: "activeCustomEditorId == 'marklens.markdownEditor'",
             group: 'navigation@2',
           },
           {
             command: 'marklens.exportPdf',
-            when: 'activeCustomEditorId == marklens.markdownEditor || editorLangId == markdown',
+            when: "activeCustomEditorId == 'marklens.markdownEditor' || editorLangId == 'markdown' || resourceExtname == '.mmd' || resourceExtname == '.mermaid'",
             group: 'navigation@3',
           },
           {
             command: 'marklens.selectTheme',
-            when: 'activeCustomEditorId == marklens.markdownEditor',
+            when: "activeCustomEditorId == 'marklens.markdownEditor'",
             group: 'navigation@4',
           },
         ],
@@ -154,23 +166,28 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
           command: 'marklens.toggleSplitEditor',
           key: 'ctrl+k v',
           mac: 'cmd+k v',
-          when: 'editorLangId == markdown || activeCustomEditorId == marklens.markdownEditor',
+          when: "editorLangId == 'markdown' || activeCustomEditorId == 'marklens.markdownEditor' || resourceExtname == '.mmd' || resourceExtname == '.mermaid'",
         },
         {
           command: 'marklens.exportPdf',
           key: 'ctrl+shift+e',
           mac: 'cmd+shift+e',
-          when: 'activeCustomEditorId == marklens.markdownEditor',
+          when: "activeCustomEditorId == 'marklens.markdownEditor'",
         },
       ],
       configuration: {
         title: config.displayName,
         properties: {
+          'marklens.openInPreviewByDefault': {
+            type: 'boolean',
+            default: config.defaultOpenBehavior !== 'source',
+            description: 'Automatically associate *.md, *.markdown, *.mmd, and *.mermaid files with MarkLens Preview so clicking them opens rendered preview by default.',
+          },
           'marklens.defaultTheme': {
             type: 'string',
             default: config.defaultTheme,
-            enum: ['github-clean', 'editorial-serif', 'technical-dark', 'solarized-paper', 'nordic-slate'],
-            description: 'Built-in CSS readability theme applied to rendered Markdown previews.',
+            enum: ['system', 'github-clean', 'editorial-serif', 'technical-dark', 'solarized-paper', 'nordic-slate'],
+            description: 'Readability CSS theme for previews. Defaults to "system" to follow VS Code / OS appearance.',
           },
           'marklens.customCssPath': {
             type: 'string',
@@ -194,7 +211,7 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
 }
 
 function buildPreviewCss(config: ExtensionBuildConfig): string {
-  return `/* MarkLens VS Code Webview Stylesheet */
+  return `/* MarkLens VS Code Webview Stylesheet (Headerless Display Surface) */
 :root {
   --ml-bg: #ffffff;
   --ml-fg: #1e293b;
@@ -216,40 +233,9 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.ml-toolbar {
-  position: sticky;
-  top: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 20px;
-  border-bottom: 1px solid var(--ml-border);
-  background: var(--ml-bg);
-  z-index: 10;
-}
-
-.ml-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.ml-actions button {
-  padding: 5px 12px;
-  border: 1px solid var(--ml-border);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.ml-actions button:hover {
-  opacity: 0.8;
-}
-
 .marklens-preview {
-  padding: 28px 24px 64px;
+  min-height: 100vh;
+  padding: 28px 28px 64px;
   font-size: var(--ml-font-size, 15.5px);
   line-height: var(--ml-line-height, 1.7);
   background: var(--ml-bg);
@@ -272,6 +258,7 @@ body {
 
 .marklens-preview h1 {
   font-size: 2rem;
+  margin-top: 0.25rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--ml-border);
 }
@@ -328,6 +315,7 @@ body {
   padding: 0.15em 0.4em;
   border-radius: 5px;
   background: var(--ml-inline-code-bg, rgba(148, 163, 184, 0.15));
+  color: var(--ml-inline-code-fg, var(--ml-fg));
 }
 
 .marklens-preview pre.ml-code-block {
@@ -410,12 +398,7 @@ body {
 .marklens-preview .hljs-type,
 .marklens-preview .hljs-built_in { color: var(--ml-tok-type, #0369a1); }
 
-@media print {
-  @page { size: A4; margin: 16mm 14mm; }
-  .ml-toolbar, .ml-code-copy-btn { display: none !important; }
-  .marklens-preview { padding: 0; background: #fff !important; color: #0f172a !important; }
-  pre, table, blockquote, .ml-diagram-card { break-inside: avoid; }
-}
+${PRINT_LIGHT_THEME_CSS}
 
 ${config.customCss}
 `;
@@ -429,8 +412,117 @@ exports.deactivate = deactivate;
 const vscode = require("vscode");
 const { MarkdownCustomEditorProvider } = require("./markdownCustomEditor");
 
+const PREVIEW_PATTERNS = ["*.md", "*.markdown", "*.mmd", "*.mermaid"];
+const IGNORED_SCHEMES = new Set([
+  "untitled",
+  "git",
+  "output",
+  "vscode-userdata",
+  "comment",
+  "debug",
+  "search-editor",
+  "vscode-notebook-cell",
+  "vscode-terminal",
+  "diff",
+]);
+
+function isPreviewableDocument(doc) {
+  if (!doc || !doc.uri) return false;
+  if (IGNORED_SCHEMES.has(doc.uri.scheme)) return false;
+  const targetPath = doc.uri.path || doc.fileName || "";
+  return /\\.(md|markdown|mmd|mermaid)$/i.test(targetPath);
+}
+
+function isTabCustomPreview(tab, uriKey) {
+  if (!tab || typeof vscode.TabInputCustom !== "function") return false;
+  return (
+    tab.input instanceof vscode.TabInputCustom &&
+    tab.input.viewType === MarkdownCustomEditorProvider.viewType &&
+    tab.input.uri &&
+    tab.input.uri.toString() === uriKey
+  );
+}
+
+function hasCustomPreviewTab(uriKey) {
+  if (!vscode.window.tabGroups || !Array.isArray(vscode.window.tabGroups.all)) return false;
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      if (isTabCustomPreview(tab, uriKey)) return true;
+    }
+  }
+  return false;
+}
+
+function hasAnyTextTab(uriKey) {
+  if (typeof vscode.TabInputText !== "function" || !vscode.window.tabGroups || !Array.isArray(vscode.window.tabGroups.all)) {
+    return false;
+  }
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      if (tab.input instanceof vscode.TabInputText && tab.input.uri && tab.input.uri.toString() === uriKey) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function syncPreviewEditorAssociations() {
+  try {
+    const mlCfg = vscode.workspace.getConfiguration("marklens");
+    const openInPreview = mlCfg.get("openInPreviewByDefault", true);
+    const wbCfg = vscode.workspace.getConfiguration("workbench");
+    const inspected = typeof wbCfg.inspect === "function" ? wbCfg.inspect("editorAssociations") : undefined;
+
+    const baseGlobal = inspected && inspected.globalValue && typeof inspected.globalValue === "object"
+      ? Object.assign({}, inspected.globalValue)
+      : Object.assign({}, wbCfg.get("editorAssociations") || {});
+    let globalChanged = false;
+
+    if (openInPreview) {
+      for (const pattern of PREVIEW_PATTERNS) {
+        if (baseGlobal[pattern] !== MarkdownCustomEditorProvider.viewType) {
+          baseGlobal[pattern] = MarkdownCustomEditorProvider.viewType;
+          globalChanged = true;
+        }
+      }
+    } else {
+      for (const pattern of PREVIEW_PATTERNS) {
+        if (baseGlobal[pattern] === MarkdownCustomEditorProvider.viewType) {
+          delete baseGlobal[pattern];
+          globalChanged = true;
+        }
+      }
+    }
+
+    if (globalChanged) {
+      await wbCfg.update("editorAssociations", baseGlobal, vscode.ConfigurationTarget.Global);
+    }
+
+    if (inspected && inspected.workspaceValue && typeof inspected.workspaceValue === "object") {
+      const nextWorkspace = Object.assign({}, inspected.workspaceValue);
+      let wsChanged = false;
+      for (const pattern of PREVIEW_PATTERNS) {
+        if (openInPreview && nextWorkspace[pattern] && nextWorkspace[pattern] !== MarkdownCustomEditorProvider.viewType) {
+          nextWorkspace[pattern] = MarkdownCustomEditorProvider.viewType;
+          wsChanged = true;
+        } else if (!openInPreview && nextWorkspace[pattern] === MarkdownCustomEditorProvider.viewType) {
+          delete nextWorkspace[pattern];
+          wsChanged = true;
+        }
+      }
+      if (wsChanged && vscode.ConfigurationTarget.Workspace !== undefined) {
+        await wbCfg.update("editorAssociations", nextWorkspace, vscode.ConfigurationTarget.Workspace);
+      }
+    }
+  } catch {
+    // Fallback cleanly to package.json customEditors priority and active-editor redirect
+  }
+}
+
 function activate(context) {
   const provider = new MarkdownCustomEditorProvider(context);
+  const redirectingUris = new Set();
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(
@@ -453,6 +545,7 @@ function activate(context) {
     vscode.commands.registerCommand("marklens.openSourceEditor", async () => {
       const uri = provider.getActiveUri();
       if (!uri) return;
+      provider.allowRawSource(uri);
       await vscode.window.showTextDocument(uri, {
         viewColumn: vscode.ViewColumn.Active,
         preview: false,
@@ -469,6 +562,7 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand("marklens.selectTheme", async () => {
       const themes = [
+        { label: "System (Auto)", id: "system" },
         { label: "GitHub Clean", id: "github-clean" },
         { label: "Editorial Serif", id: "editorial-serif" },
         { label: "Technical Dark", id: "technical-dark" },
@@ -476,13 +570,150 @@ function activate(context) {
         { label: "Nordic Slate", id: "nordic-slate" },
       ];
       const pick = await vscode.window.showQuickPick(themes, {
-        placeHolder: "Choose a reading CSS theme for Markdown previews",
+        placeHolder: "Choose a reading CSS theme (System follows VS Code appearance)",
       });
       if (pick) {
         await vscode.workspace
           .getConfiguration("marklens")
           .update("defaultTheme", pick.id, vscode.ConfigurationTarget.Global);
         provider.broadcastTheme(pick.id);
+      }
+    })
+  );
+
+  async function ensureUriOpensInPreview(uri, viewColumn) {
+    if (!uri) return;
+    const openInPreview = vscode.workspace.getConfiguration("marklens").get("openInPreviewByDefault", true);
+    if (!openInPreview) return;
+
+    const key = uri.toString();
+    const activeTab = vscode.window.tabGroups && vscode.window.tabGroups.activeTabGroup
+      ? vscode.window.tabGroups.activeTabGroup.activeTab
+      : undefined;
+
+    if (isTabCustomPreview(activeTab, key)) {
+      return;
+    }
+    if (provider.isRawSourceAllowed(key) || redirectingUris.has(key)) {
+      return;
+    }
+
+    redirectingUris.add(key);
+    try {
+      const targetColumn = viewColumn || vscode.ViewColumn.Active;
+      await vscode.commands.executeCommand(
+        "vscode.openWith",
+        uri,
+        MarkdownCustomEditorProvider.viewType,
+        targetColumn
+      );
+
+      const customTabReady = hasCustomPreviewTab(key) || typeof vscode.TabInputCustom !== "function";
+      if (customTabReady && typeof vscode.TabInputText === "function" && vscode.window.tabGroups && Array.isArray(vscode.window.tabGroups.all)) {
+        for (const group of vscode.window.tabGroups.all) {
+          for (const tab of group.tabs) {
+            if (
+              tab.input instanceof vscode.TabInputText &&
+              tab.input.uri &&
+              tab.input.uri.toString() === key &&
+              !tab.isDirty
+            ) {
+              try {
+                await vscode.window.tabGroups.close(tab, true);
+              } catch {}
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    } finally {
+      setTimeout(() => redirectingUris.delete(key), 50);
+    }
+  }
+
+  async function ensureEditorOpensInPreview(editor) {
+    if (!editor || !isPreviewableDocument(editor.document)) return;
+    await ensureUriOpensInPreview(editor.document.uri, editor.viewColumn);
+  }
+
+  function checkActivePreviewRedirect() {
+    if (vscode.window.activeTextEditor) {
+      void ensureEditorOpensInPreview(vscode.window.activeTextEditor);
+      return;
+    }
+    const activeTab = vscode.window.tabGroups && vscode.window.tabGroups.activeTabGroup
+      ? vscode.window.tabGroups.activeTabGroup.activeTab
+      : undefined;
+    if (
+      activeTab &&
+      typeof vscode.TabInputText === "function" &&
+      activeTab.input instanceof vscode.TabInputText &&
+      activeTab.input.uri &&
+      !IGNORED_SCHEMES.has(activeTab.input.uri.scheme) &&
+      /\\.(md|markdown|mmd|mermaid)$/i.test(activeTab.input.uri.path || "")
+    ) {
+      void ensureUriOpensInPreview(activeTab.input.uri, vscode.ViewColumn.Active);
+    }
+  }
+
+  void syncPreviewEditorAssociations();
+  setTimeout(checkActivePreviewRedirect, 40);
+  setTimeout(checkActivePreviewRedirect, 380);
+
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      void ensureEditorOpensInPreview(editor);
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.workspace.onDidCloseTextDocument((doc) => {
+      if (doc && doc.uri && !hasAnyTextTab(doc.uri.toString())) {
+        provider.clearRawSource(doc.uri);
+      }
+    })
+  );
+
+  if (vscode.window.tabGroups && typeof vscode.window.tabGroups.onDidChangeTabs === "function") {
+    context.subscriptions.push(
+      vscode.window.tabGroups.onDidChangeTabs((e) => {
+        if (Array.isArray(e.closed) && typeof vscode.TabInputText === "function") {
+          for (const tab of e.closed) {
+            if (tab.input instanceof vscode.TabInputText && tab.input.uri) {
+              const key = tab.input.uri.toString();
+              if (!hasAnyTextTab(key)) {
+                provider.clearRawSource(tab.input.uri);
+              }
+            }
+          }
+        }
+        const candidates = [].concat(Array.isArray(e.opened) ? e.opened : [], Array.isArray(e.changed) ? e.changed : []);
+        for (const tab of candidates) {
+          if (
+            tab &&
+            tab.isActive &&
+            typeof vscode.TabInputText === "function" &&
+            tab.input instanceof vscode.TabInputText &&
+            tab.input.uri &&
+            !IGNORED_SCHEMES.has(tab.input.uri.scheme) &&
+            /\\.(md|markdown|mmd|mermaid)$/i.test(tab.input.uri.path || "")
+          ) {
+            void ensureUriOpensInPreview(tab.input.uri, vscode.ViewColumn.Active);
+          }
+        }
+      })
+    );
+  }
+
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("marklens.openInPreviewByDefault")) {
+        void syncPreviewEditorAssociations();
+        checkActivePreviewRedirect();
+      } else if (e.affectsConfiguration("marklens.defaultTheme") || e.affectsConfiguration("marklens.customCssPath")) {
+        const themeId = vscode.workspace.getConfiguration("marklens").get("defaultTheme", "system");
+        provider.broadcastTheme(themeId);
       }
     })
   );
@@ -530,16 +761,56 @@ class MarkdownCustomEditorProvider {
     this.context = context;
     this.activeDocumentUri = undefined;
     this.panels = new Map();
+    this.rawSourceUris = new Set();
+  }
+
+  allowRawSource(uri) {
+    if (uri) this.rawSourceUris.add(uri.toString());
+  }
+
+  clearRawSource(uri) {
+    if (uri) this.rawSourceUris.delete(uri.toString());
+  }
+
+  isRawSourceAllowed(uriKey) {
+    return this.rawSourceUris.has(uriKey);
+  }
+
+  hasOpenPanel(uri) {
+    if (!uri) return false;
+    const set = this.panels.get(uri.toString());
+    return Boolean(set && set.size > 0);
   }
 
   getActiveUri() {
+    if (this.activeDocumentUri) {
+      const activeSet = this.panels.get(this.activeDocumentUri.toString());
+      if (activeSet) {
+        for (const panel of activeSet) {
+          if (panel && panel.active) return this.activeDocumentUri;
+        }
+      }
+    }
+    for (const [key, set] of this.panels.entries()) {
+      for (const panel of set) {
+        if (panel && panel.active) {
+          return vscode.Uri && typeof vscode.Uri.parse === "function" ? vscode.Uri.parse(key) : this.activeDocumentUri;
+        }
+      }
+    }
     var _a;
     return this.activeDocumentUri || ((_a = vscode.window.activeTextEditor) === null || _a === void 0 ? void 0 : _a.document.uri);
   }
 
   async resolveCustomTextEditor(document, webviewPanel) {
+    const key = document.uri.toString();
     this.activeDocumentUri = document.uri;
-    this.panels.set(document.uri.toString(), webviewPanel);
+    let panelSet = this.panels.get(key);
+    if (!panelSet) {
+      panelSet = new Set();
+      this.panels.set(key, panelSet);
+    }
+    panelSet.add(webviewPanel);
 
     webviewPanel.webview.options = {
       enableScripts: true,
@@ -551,18 +822,18 @@ class MarkdownCustomEditorProvider {
     const updateWebview = () => {
       const cfg = vscode.workspace.getConfiguration("marklens");
       const theme = cfg.get("defaultTheme", ${safeDefaultTheme});
-      const fileCss = this.loadCustomCss(cfg.get("customCssPath", ""));
+      const fileCss = this.loadCustomCss(cfg.get("customCssPath", ""), document.uri);
       webviewPanel.webview.postMessage({
         type: "render",
         text: document.getText(),
-        fileName: path.basename(document.fileName),
+        fileName: path.basename(document.fileName || document.uri.path || "document.md"),
         theme,
         customCss: fileCss || ${safeEmbeddedCss},
       });
     };
 
     const changeDocSubscription = vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document.uri.toString() === document.uri.toString()) {
+      if (e.document.uri.toString() === key) {
         updateWebview();
       }
     });
@@ -574,9 +845,7 @@ class MarkdownCustomEditorProvider {
     });
 
     webviewPanel.webview.onDidReceiveMessage(async (msg) => {
-      if (msg.type === "toggleSplit") {
-        await this.toggleSplitPreviewBesideEditor(document.uri);
-      } else if (msg.type === "exportPdf") {
+      if (msg.type === "exportPdf") {
         await this.exportHtmlToPdf(msg.html, msg.css || "", document.uri);
       } else if (msg.type === "ready") {
         updateWebview();
@@ -585,7 +854,14 @@ class MarkdownCustomEditorProvider {
 
     webviewPanel.onDidDispose(() => {
       changeDocSubscription.dispose();
-      this.panels.delete(document.uri.toString());
+      const set = this.panels.get(key);
+      if (set) {
+        set.delete(webviewPanel);
+        if (set.size === 0) this.panels.delete(key);
+      }
+      if (this.activeDocumentUri && this.activeDocumentUri.toString() === key && !this.panels.has(key)) {
+        this.activeDocumentUri = undefined;
+      }
     });
 
     updateWebview();
@@ -597,6 +873,7 @@ class MarkdownCustomEditorProvider {
 
     const activeTextEditor = vscode.window.activeTextEditor;
     if (activeTextEditor && activeTextEditor.document.uri.toString() === uri.toString()) {
+      this.allowRawSource(uri);
       await vscode.commands.executeCommand(
         "vscode.openWith",
         uri,
@@ -606,6 +883,7 @@ class MarkdownCustomEditorProvider {
       return;
     }
 
+    this.allowRawSource(uri);
     const doc = await vscode.workspace.openTextDocument(uri);
     await vscode.window.showTextDocument(doc, {
       viewColumn: vscode.ViewColumn.Beside,
@@ -615,25 +893,34 @@ class MarkdownCustomEditorProvider {
   }
 
   broadcastTheme(themeId) {
-    for (const panel of this.panels.values()) {
-      panel.webview.postMessage({ type: "theme", theme: themeId });
+    for (const set of this.panels.values()) {
+      for (const panel of set) {
+        panel.webview.postMessage({ type: "theme", theme: themeId });
+      }
     }
   }
 
   async exportActiveDocumentAsPdf() {
     const uri = this.getActiveUri();
     if (!uri) return;
-    const panel = this.panels.get(uri.toString());
-    if (panel) {
-      panel.webview.postMessage({ type: "requestPdfHtml" });
-    } else {
-      vscode.window.showInformationMessage("Open the MarkLens preview pane first to export PDF.");
+    const set = this.panels.get(uri.toString());
+    if (set && set.size > 0) {
+      let targetPanel;
+      for (const p of set) {
+        if (p.active) { targetPanel = p; break; }
+        if (!targetPanel) targetPanel = p;
+      }
+      if (targetPanel) {
+        targetPanel.webview.postMessage({ type: "requestPdfHtml" });
+        return;
+      }
     }
+    vscode.window.showInformationMessage("Open the MarkLens preview pane first to export PDF.");
   }
 
   async exportHtmlToPdf(renderedHtml, dynamicCss, sourceUri) {
     const defaultPdfUri = sourceUri.with({
-      path: sourceUri.path.replace(/\\.(md|markdown)$/i, ".pdf"),
+      path: sourceUri.path.replace(/\\.(md|markdown|mmd|mermaid)$/i, ".pdf"),
     });
     const saveUri = await vscode.window.showSaveDialog({
       defaultUri: defaultPdfUri,
@@ -643,11 +930,14 @@ class MarkdownCustomEditorProvider {
 
     const baseCssPath = path.join(this.context.extensionUri.fsPath, "media", "preview.css");
     const baseCss = fs.existsSync(baseCssPath) ? fs.readFileSync(baseCssPath, "utf8") : "";
+    const cleanedHtml = String(renderedHtml || "").replace(/<svg\\b([^>]*)>/gi, (full, attrs) => {
+      return "<svg" + attrs.replace(/\\sstyle\\s*=\\s*(?:"[^"]*"|'[^']*')/gi, "") + ">";
+    });
+    const printCss = ${JSON.stringify(PRINT_LIGHT_THEME_CSS)};
     const standaloneHtml = "<!doctype html><html><head><meta charset=\\"utf-8\\" /><title>" +
-      path.basename(sourceUri.fsPath) +
-      "</title><style>" + baseCss + "\\n" + dynamicCss +
-      "\\n@page { size: A4; margin: 16mm 14mm; } body { background: #fff !important; color: #0f172a !important; } .ml-toolbar, .ml-code-copy-btn { display: none !important; }" +
-      "</style></head><body><article class=\\"marklens-preview\\">" + renderedHtml + "</article></body></html>";
+      path.basename(sourceUri.fsPath || sourceUri.path || "document") +
+      "</title><style>" + baseCss + "\\n" + dynamicCss + "\\n" + printCss +
+      "</style></head><body><article class=\\"marklens-preview\\">" + cleanedHtml + "</article></body></html>";
 
     if (saveUri.fsPath.endsWith(".html")) {
       fs.writeFileSync(saveUri.fsPath, standaloneHtml, "utf8");
@@ -660,10 +950,11 @@ class MarkdownCustomEditorProvider {
     fs.writeFileSync(tmpHtml, standaloneHtml, "utf8");
 
     if (browserBin) {
+      const fileUrl = require("url").pathToFileURL(tmpHtml).href;
       await new Promise((resolve) => {
         execFile(
           browserBin,
-          ["--headless", "--disable-gpu", "--print-to-pdf=" + saveUri.fsPath, "file://" + tmpHtml],
+          ["--headless", "--disable-gpu", "--print-to-pdf=" + saveUri.fsPath, fileUrl],
           (err) => {
             try { fs.unlinkSync(tmpHtml); } catch {}
             if (err) {
@@ -685,9 +976,11 @@ class MarkdownCustomEditorProvider {
     vscode.window.showInformationMessage("Chrome/Edge not detected; saved print-ready HTML at " + fallbackHtml);
   }
 
-  loadCustomCss(relativePath) {
+  loadCustomCss(relativePath, docUri) {
     if (!relativePath) return "";
-    const folder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
+    const folder = (docUri && typeof vscode.workspace.getWorkspaceFolder === "function"
+      ? vscode.workspace.getWorkspaceFolder(docUri)
+      : undefined) || (vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0]);
     if (!folder) return "";
     const fullPath = path.join(folder.uri.fsPath, relativePath);
     return fs.existsSync(fullPath) ? fs.readFileSync(fullPath, "utf8") : "";
@@ -701,9 +994,6 @@ class MarkdownCustomEditorProvider {
       "<meta http-equiv=\\"Content-Security-Policy\\" content=\\"default-src 'none'; style-src " + webview.cspSource + " 'unsafe-inline'; script-src " + webview.cspSource + " 'unsafe-eval' 'wasm-unsafe-eval'; img-src " + webview.cspSource + " data: https:; font-src " + webview.cspSource + " data: https:;\\" />" +
       "<meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1.0\\" />" +
       "<link href=\\"" + cssUri + "\\" rel=\\"stylesheet\\" /></head><body>" +
-      "<header class=\\"ml-toolbar\\"><span id=\\"ml-filename\\">Markdown Preview</span>" +
-      "<div class=\\"ml-actions\\"><button id=\\"ml-split-btn\\" type=\\"button\\">Toggle Split Editor</button>" +
-      "<button id=\\"ml-pdf-btn\\" type=\\"button\\">Export PDF</button></div></header>" +
       "<main id=\\"ml-root\\" class=\\"marklens-preview\\"></main>" +
       "<script src=\\"" + scriptUri + "\\"></script></body></html>";
   }
@@ -714,14 +1004,157 @@ exports.MarkdownCustomEditorProvider = MarkdownCustomEditorProvider;
 `;
 }
 
+export const GITHUB_ACTIONS_WORKFLOW_YML = `name: Build and Publish VS Code Extension
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies and compile extension
+        run: |
+          npm ci
+          npm run compile
+
+      - name: Package .vsix into release folder
+        run: |
+          mkdir -p release
+          npx @vscode/vsce package --out release/
+
+      - name: Upload release folder artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: marklens-vsix-release
+          path: release/*.vsix
+
+      - name: Create GitHub Release with .vsix
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.vsix
+
+      - name: Publish to Open VSX Registry
+        env:
+          OPEN_VSX_TOKEN: \${{ secrets.OPEN_VSX_TOKEN }}
+        run: |
+          npx ovsx publish release/*.vsix -p "$OPEN_VSX_TOKEN"
+`;
+
 export function generateExtensionFiles(config: ExtensionBuildConfig): ExtensionFile[] {
   const packageJson = buildPackageJsonObject(config);
 
   const extensionTs = `import * as vscode from 'vscode';
 import { MarkdownCustomEditorProvider } from './markdownCustomEditor';
 
+const PREVIEW_PATTERNS = ['*.md', '*.markdown', '*.mmd', '*.mermaid'];
+const IGNORED_SCHEMES = new Set([
+  'untitled',
+  'git',
+  'output',
+  'vscode-userdata',
+  'comment',
+  'debug',
+  'search-editor',
+  'vscode-notebook-cell',
+  'vscode-terminal',
+  'diff',
+]);
+
+function isPreviewableDocument(doc: vscode.TextDocument | undefined): doc is vscode.TextDocument {
+  if (!doc || IGNORED_SCHEMES.has(doc.uri.scheme)) return false;
+  return /\\.(md|markdown|mmd|mermaid)$/i.test(doc.uri.path || doc.fileName || '');
+}
+
+function isTabCustomPreview(tab: vscode.Tab | undefined, uriKey: string): boolean {
+  return (
+    !!tab &&
+    tab.input instanceof vscode.TabInputCustom &&
+    tab.input.viewType === MarkdownCustomEditorProvider.viewType &&
+    tab.input.uri.toString() === uriKey
+  );
+}
+
+function hasCustomPreviewTab(uriKey: string): boolean {
+  for (const group of vscode.window.tabGroups.all) {
+    if (group.tabs.some((tab) => isTabCustomPreview(tab, uriKey))) return true;
+  }
+  return false;
+}
+
+function hasAnyTextTab(uriKey: string): boolean {
+  for (const group of vscode.window.tabGroups.all) {
+    if (group.tabs.some((tab) => tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === uriKey)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function syncPreviewEditorAssociations(): Promise<void> {
+  try {
+    const mlCfg = vscode.workspace.getConfiguration('marklens');
+    const openInPreview = mlCfg.get<boolean>('openInPreviewByDefault', true);
+    const wbCfg = vscode.workspace.getConfiguration('workbench');
+    const inspected = wbCfg.inspect<Record<string, string>>('editorAssociations');
+    const nextGlobal: Record<string, string> = { ...(inspected?.globalValue ?? wbCfg.get('editorAssociations') ?? {}) };
+    let globalChanged = false;
+
+    for (const pattern of PREVIEW_PATTERNS) {
+      if (openInPreview && nextGlobal[pattern] !== MarkdownCustomEditorProvider.viewType) {
+        nextGlobal[pattern] = MarkdownCustomEditorProvider.viewType;
+        globalChanged = true;
+      } else if (!openInPreview && nextGlobal[pattern] === MarkdownCustomEditorProvider.viewType) {
+        delete nextGlobal[pattern];
+        globalChanged = true;
+      }
+    }
+
+    if (globalChanged) {
+      await wbCfg.update('editorAssociations', nextGlobal, vscode.ConfigurationTarget.Global);
+    }
+
+    if (inspected?.workspaceValue) {
+      const nextWs: Record<string, string> = { ...inspected.workspaceValue };
+      let wsChanged = false;
+      for (const pattern of PREVIEW_PATTERNS) {
+        if (openInPreview && nextWs[pattern] && nextWs[pattern] !== MarkdownCustomEditorProvider.viewType) {
+          nextWs[pattern] = MarkdownCustomEditorProvider.viewType;
+          wsChanged = true;
+        } else if (!openInPreview && nextWs[pattern] === MarkdownCustomEditorProvider.viewType) {
+          delete nextWs[pattern];
+          wsChanged = true;
+        }
+      }
+      if (wsChanged) {
+        await wbCfg.update('editorAssociations', nextWs, vscode.ConfigurationTarget.Workspace);
+      }
+    }
+  } catch {
+    // Fallback cleanly to package.json customEditors priority and active-editor redirect
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const provider = new MarkdownCustomEditorProvider(context);
+  const redirectingUris = new Set<string>();
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(
@@ -744,6 +1177,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('marklens.openSourceEditor', async () => {
       const uri = provider.getActiveUri();
       if (!uri) return;
+      provider.allowRawSource(uri);
       await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.Active, preview: false });
     })
   );
@@ -757,6 +1191,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('marklens.selectTheme', async () => {
       const themes = [
+        { label: 'System (Auto)', id: 'system' },
         { label: 'GitHub Clean', id: 'github-clean' },
         { label: 'Editorial Serif', id: 'editorial-serif' },
         { label: 'Technical Dark', id: 'technical-dark' },
@@ -764,13 +1199,114 @@ export function activate(context: vscode.ExtensionContext): void {
         { label: 'Nordic Slate', id: 'nordic-slate' },
       ];
       const pick = await vscode.window.showQuickPick(themes, {
-        placeHolder: 'Choose a reading CSS theme for Markdown previews',
+        placeHolder: 'Choose a reading CSS theme (System follows VS Code appearance)',
       });
       if (pick) {
         await vscode.workspace
           .getConfiguration('marklens')
           .update('defaultTheme', pick.id, vscode.ConfigurationTarget.Global);
         provider.broadcastTheme(pick.id);
+      }
+    })
+  );
+
+  async function ensureUriOpensInPreview(uri: vscode.Uri, viewColumn?: vscode.ViewColumn): Promise<void> {
+    const openInPreview = vscode.workspace.getConfiguration('marklens').get<boolean>('openInPreviewByDefault', true);
+    if (!openInPreview) return;
+
+    const key = uri.toString();
+    const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    if (isTabCustomPreview(activeTab, key)) return;
+    if (provider.isRawSourceAllowed(key) || redirectingUris.has(key)) return;
+
+    redirectingUris.add(key);
+    try {
+      await vscode.commands.executeCommand(
+        'vscode.openWith',
+        uri,
+        MarkdownCustomEditorProvider.viewType,
+        viewColumn ?? vscode.ViewColumn.Active
+      );
+      if (hasCustomPreviewTab(key)) {
+        for (const group of vscode.window.tabGroups.all) {
+          for (const tab of group.tabs) {
+            if (tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === key && !tab.isDirty) {
+              await vscode.window.tabGroups.close(tab, true).catch(() => undefined);
+            }
+          }
+        }
+      }
+    } finally {
+      setTimeout(() => redirectingUris.delete(key), 50);
+    }
+  }
+
+  async function ensureEditorOpensInPreview(editor: vscode.TextEditor | undefined): Promise<void> {
+    if (!editor || !isPreviewableDocument(editor.document)) return;
+    await ensureUriOpensInPreview(editor.document.uri, editor.viewColumn);
+  }
+
+  function checkActivePreviewRedirect(): void {
+    if (vscode.window.activeTextEditor) {
+      void ensureEditorOpensInPreview(vscode.window.activeTextEditor);
+      return;
+    }
+    const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    if (
+      activeTab?.input instanceof vscode.TabInputText &&
+      !IGNORED_SCHEMES.has(activeTab.input.uri.scheme) &&
+      /\\.(md|markdown|mmd|mermaid)$/i.test(activeTab.input.uri.path)
+    ) {
+      void ensureUriOpensInPreview(activeTab.input.uri, vscode.ViewColumn.Active);
+    }
+  }
+
+  void syncPreviewEditorAssociations();
+  setTimeout(checkActivePreviewRedirect, 40);
+  setTimeout(checkActivePreviewRedirect, 380);
+
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      void ensureEditorOpensInPreview(editor);
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.workspace.onDidCloseTextDocument((doc) => {
+      if (!hasAnyTextTab(doc.uri.toString())) {
+        provider.clearRawSource(doc.uri);
+      }
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.window.tabGroups.onDidChangeTabs((e) => {
+      for (const tab of e.closed) {
+        if (tab.input instanceof vscode.TabInputText && !hasAnyTextTab(tab.input.uri.toString())) {
+          provider.clearRawSource(tab.input.uri);
+        }
+      }
+      for (const tab of [...e.opened, ...e.changed]) {
+        if (
+          tab.isActive &&
+          tab.input instanceof vscode.TabInputText &&
+          !IGNORED_SCHEMES.has(tab.input.uri.scheme) &&
+          /\\.(md|markdown|mmd|mermaid)$/i.test(tab.input.uri.path)
+        ) {
+          void ensureUriOpensInPreview(tab.input.uri, vscode.ViewColumn.Active);
+        }
+      }
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('marklens.openInPreviewByDefault')) {
+        void syncPreviewEditorAssociations();
+        checkActivePreviewRedirect();
+      } else if (e.affectsConfiguration('marklens.defaultTheme') || e.affectsConfiguration('marklens.customCssPath')) {
+        const themeId = vscode.workspace.getConfiguration('marklens').get<string>('defaultTheme', 'system');
+        provider.broadcastTheme(themeId);
       }
     })
   );
@@ -786,11 +1322,39 @@ import * as fs from 'fs';
 export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProvider {
   public static readonly viewType = 'marklens.markdownEditor';
   private activeDocumentUri: vscode.Uri | undefined;
-  private panels = new Map<string, vscode.WebviewPanel>();
+  private panels = new Map<string, Set<vscode.WebviewPanel>>();
+  private rawSourceUris = new Set<string>();
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
+  public allowRawSource(uri?: vscode.Uri): void {
+    if (uri) this.rawSourceUris.add(uri.toString());
+  }
+
+  public clearRawSource(uri?: vscode.Uri): void {
+    if (uri) this.rawSourceUris.delete(uri.toString());
+  }
+
+  public isRawSourceAllowed(uriKey: string): boolean {
+    return this.rawSourceUris.has(uriKey);
+  }
+
+  public hasOpenPanel(uri?: vscode.Uri): boolean {
+    return uri ? (this.panels.get(uri.toString())?.size ?? 0) > 0 : false;
+  }
+
   public getActiveUri(): vscode.Uri | undefined {
+    if (this.activeDocumentUri) {
+      const activeSet = this.panels.get(this.activeDocumentUri.toString());
+      if (activeSet && Array.from(activeSet).some((p) => p.active)) {
+        return this.activeDocumentUri;
+      }
+    }
+    for (const [key, set] of this.panels.entries()) {
+      for (const panel of set) {
+        if (panel.active) return vscode.Uri.parse(key);
+      }
+    }
     return this.activeDocumentUri ?? vscode.window.activeTextEditor?.document.uri;
   }
 
@@ -799,8 +1363,11 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
     webviewPanel: vscode.WebviewPanel,
     _token: vscode.CancellationToken
   ): Promise<void> {
+    const key = document.uri.toString();
     this.activeDocumentUri = document.uri;
-    this.panels.set(document.uri.toString(), webviewPanel);
+    const panelSet = this.panels.get(key) ?? new Set<vscode.WebviewPanel>();
+    panelSet.add(webviewPanel);
+    this.panels.set(key, panelSet);
 
     webviewPanel.webview.options = {
       enableScripts: true,
@@ -812,18 +1379,18 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
     const updateWebview = () => {
       const cfg = vscode.workspace.getConfiguration('marklens');
       const theme = cfg.get<string>('defaultTheme', '${config.defaultTheme}');
-      const customCss = this.loadCustomCss(cfg.get<string>('customCssPath', ''));
+      const customCss = this.loadCustomCss(cfg.get<string>('customCssPath', ''), document.uri);
       webviewPanel.webview.postMessage({
         type: 'render',
         text: document.getText(),
-        fileName: path.basename(document.fileName),
+        fileName: path.basename(document.fileName || document.uri.path),
         theme,
         customCss,
       });
     };
 
     const changeDocSubscription = vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document.uri.toString() === document.uri.toString()) {
+      if (e.document.uri.toString() === key) {
         updateWebview();
       }
     });
@@ -835,9 +1402,7 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
     });
 
     webviewPanel.webview.onDidReceiveMessage(async (msg) => {
-      if (msg.type === 'toggleSplit') {
-        await this.toggleSplitPreviewBesideEditor(document.uri);
-      } else if (msg.type === 'exportPdf') {
+      if (msg.type === 'exportPdf') {
         await this.exportHtmlToPdf(msg.html, msg.css ?? '', document.uri);
       } else if (msg.type === 'ready') {
         updateWebview();
@@ -846,7 +1411,14 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
 
     webviewPanel.onDidDispose(() => {
       changeDocSubscription.dispose();
-      this.panels.delete(document.uri.toString());
+      const set = this.panels.get(key);
+      if (set) {
+        set.delete(webviewPanel);
+        if (set.size === 0) this.panels.delete(key);
+      }
+      if (this.activeDocumentUri?.toString() === key && !this.panels.has(key)) {
+        this.activeDocumentUri = undefined;
+      }
     });
 
     updateWebview();
@@ -858,6 +1430,7 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
 
     const activeTextEditor = vscode.window.activeTextEditor;
     if (activeTextEditor && activeTextEditor.document.uri.toString() === uri.toString()) {
+      this.allowRawSource(uri);
       await vscode.commands.executeCommand(
         'vscode.openWith',
         uri,
@@ -867,6 +1440,7 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
       return;
     }
 
+    this.allowRawSource(uri);
     const doc = await vscode.workspace.openTextDocument(uri);
     await vscode.window.showTextDocument(doc, {
       viewColumn: vscode.ViewColumn.Beside,
@@ -876,15 +1450,18 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
   }
 
   public broadcastTheme(themeId: string): void {
-    for (const panel of this.panels.values()) {
-      panel.webview.postMessage({ type: 'theme', theme: themeId });
+    for (const set of this.panels.values()) {
+      for (const panel of set) {
+        panel.webview.postMessage({ type: 'theme', theme: themeId });
+      }
     }
   }
 
   public async exportActiveDocumentAsPdf(): Promise<void> {
     const uri = this.getActiveUri();
     if (!uri) return;
-    const panel = this.panels.get(uri.toString());
+    const set = this.panels.get(uri.toString());
+    const panel = set ? Array.from(set).find((p) => p.active) ?? set.values().next().value : undefined;
     if (panel) {
       panel.webview.postMessage({ type: 'requestPdfHtml' });
     }
@@ -894,9 +1471,9 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
     // Compiled out/markdownCustomEditor.js performs headless Chrome/Edge --print-to-pdf export
   }
 
-  private loadCustomCss(relativePath: string): string {
+  private loadCustomCss(relativePath: string, docUri?: vscode.Uri): string {
     if (!relativePath) return '';
-    const folder = vscode.workspace.workspaceFolders?.[0];
+    const folder = (docUri ? vscode.workspace.getWorkspaceFolder(docUri) : undefined) ?? vscode.workspace.workspaceFolders?.[0];
     if (!folder) return '';
     const fullPath = path.join(folder.uri.fsPath, relativePath);
     return fs.existsSync(fullPath) ? fs.readFileSync(fullPath, 'utf8') : '';
@@ -915,13 +1492,6 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
   <link href="\${cssUri}" rel="stylesheet" />
 </head>
 <body>
-  <header class="ml-toolbar">
-    <span id="ml-filename">Markdown Preview</span>
-    <div class="ml-actions">
-      <button id="ml-split-btn" type="button">Toggle Split Editor</button>
-      <button id="ml-pdf-btn" type="button">Export PDF</button>
-    </div>
-  </header>
   <main id="ml-root" class="marklens-preview"></main>
   <script src="\${scriptUri}"></script>
 </body>
@@ -932,15 +1502,14 @@ export class MarkdownCustomEditorProvider implements vscode.CustomTextEditorProv
 
   const readmeMd = `# ${config.displayName}
 
-A lightweight, preview-first Markdown Custom Editor extension for Visual Studio Code.
+A lightweight, preview-first Markdown and Mermaid (\`.mmd\`) Custom Editor extension for Visual Studio Code.
 
 ## Key Capabilities
 
-- **Click-to-Render Default**: Registers \`marklens.markdownEditor\` with \`priority: "default"\` on \`*.md\` and \`*.markdown\` so clicking any Markdown file in Explorer opens the rendered document instead of raw source code.
-- **Side-by-Side Split Toggle**: Use the editor title bar button or \`Ctrl+K V\` (\`Cmd+K V\` on macOS) to toggle raw source alongside the live rendered preview.
-- **GFM & Syntax Highlighting**: Supports GitHub Flavored Markdown tables, task lists, strikethrough, and multi-language code block highlighting.
-- **Diagrams**: Renders **Mermaid**, **Graphviz DOT**, and **PlantUML** blocks inline as crisp SVGs.
-- **Custom CSS Themes & PDF Export**: Switch between 5 built-in readability themes or customize CSS, and export clean PDFs.
+- **Click-to-Render Default**: Registers \`marklens.markdownEditor\` with \`priority: "default"\` on \`*.md\`, \`*.markdown\`, \`*.mmd\`, and \`*.mermaid\` so clicking any Markdown or Mermaid file opens the rendered preview directly.
+- **Side-by-Side Split & PDF Export in Title Bar**: Uses VS Code's top editor title bar icons and \`Ctrl+K V\` (\`Cmd+K V\` on macOS) without cluttering the preview canvas.
+- **System Theme by Default**: Defaults to \`system\` to match VS Code's light/dark theme automatically, with 5 built-in presets and custom CSS overrides.
+- **GFM, Highlighting & Diagrams**: Supports GitHub Flavored Markdown, multi-language code highlighting, Mermaid, Graphviz DOT, and PlantUML diagrams.
 
 ## Install .vsix in VS Code
 
@@ -953,7 +1522,7 @@ code --install-extension ${config.extensionName}-${EXTENSION_VERSION}.vsix
     {
       path: 'extension.vsixmanifest',
       language: 'xml',
-      description: 'Open Packaging Conventions (OPC) VSIX manifest required by VS Code installer',
+      description: 'Open Packaging Conventions (OPC) VSIX manifest with icon and VS Code target metadata',
       content: generateVsixManifestXml(config),
     },
     {
@@ -965,8 +1534,14 @@ code --install-extension ${config.extensionName}-${EXTENSION_VERSION}.vsix
     {
       path: 'extension/package.json',
       language: 'json',
-      description: 'VS Code Extension Manifest with customEditors default priority, commands, and keybindings',
+      description: 'VS Code Extension Manifest with *.md/*.mmd selectors, system theme default, and icon',
       content: JSON.stringify(packageJson, null, 2),
+    },
+    {
+      path: '.github/workflows/publish-extension.yml',
+      language: 'yaml',
+      description: 'GitHub Actions workflow to build release/*.vsix and publish to open-vsx.org',
+      content: GITHUB_ACTIONS_WORKFLOW_YML,
     },
     {
       path: 'extension/out/extension.js',
@@ -977,7 +1552,7 @@ code --install-extension ${config.extensionName}-${EXTENSION_VERSION}.vsix
     {
       path: 'extension/out/markdownCustomEditor.js',
       language: 'javascript',
-      description: 'Compiled CommonJS CustomTextEditorProvider with split editor toggle, theme sync, and PDF export',
+      description: 'Compiled CommonJS CustomTextEditorProvider with headerless webview and PDF export',
       content: generateCompiledCustomEditorJs(config),
     },
     {
@@ -1007,7 +1582,11 @@ code --install-extension ${config.extensionName}-${EXTENSION_VERSION}.vsix
   ];
 }
 
-export function buildVsixArchive(config: ExtensionBuildConfig, webviewBundleJs: string): JSZip {
+export function buildVsixArchive(
+  config: ExtensionBuildConfig,
+  webviewBundleJs: string,
+  iconPngBytes?: Uint8Array
+): JSZip {
   const zip = new JSZip();
   const packageJson = buildPackageJsonObject(config);
 
@@ -1018,6 +1597,9 @@ export function buildVsixArchive(config: ExtensionBuildConfig, webviewBundleJs: 
   zip.file('extension/out/markdownCustomEditor.js', generateCompiledCustomEditorJs(config));
   zip.file('extension/media/preview.css', buildPreviewCss(config));
   zip.file('extension/media/webview.js', webviewBundleJs);
+  if (iconPngBytes) {
+    zip.file('extension/media/icon.png', iconPngBytes);
+  }
   zip.file(
     'extension/README.md',
     generateExtensionFiles(config).find((f) => f.path === 'extension/README.md')?.content ?? ''
@@ -1028,9 +1610,10 @@ export function buildVsixArchive(config: ExtensionBuildConfig, webviewBundleJs: 
 
 export async function buildVsixBlob(
   config: ExtensionBuildConfig,
-  webviewBundleJs: string
+  webviewBundleJs: string,
+  iconPngBytes?: Uint8Array
 ): Promise<Blob> {
-  const zip = buildVsixArchive(config, webviewBundleJs);
+  const zip = buildVsixArchive(config, webviewBundleJs, iconPngBytes);
   return zip.generateAsync({
     type: 'blob',
     mimeType: 'application/vsix',
@@ -1041,9 +1624,10 @@ export async function buildVsixBlob(
 
 export async function buildVsixUint8Array(
   config: ExtensionBuildConfig,
-  webviewBundleJs: string
+  webviewBundleJs: string,
+  iconPngBytes?: Uint8Array
 ): Promise<Uint8Array> {
-  const zip = buildVsixArchive(config, webviewBundleJs);
+  const zip = buildVsixArchive(config, webviewBundleJs, iconPngBytes);
   return zip.generateAsync({
     type: 'uint8array',
     compression: 'DEFLATE',

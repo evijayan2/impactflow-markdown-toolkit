@@ -335,9 +335,10 @@
 @media print {
   @page {
     size: A4;
-    margin: 16mm 14mm;
+    margin: 14mm;
   }
 
+  html,
   body {
     background: #ffffff !important;
     color: #0f172a !important;
@@ -361,11 +362,112 @@
   .marklens-preview {
     background: #ffffff !important;
     color: #0f172a !important;
+    min-height: 0 !important;
     padding: 0 !important;
+    --ml-bg: #ffffff;
+    --ml-fg: #0f172a;
+    --ml-heading: #09090b;
+    --ml-muted: #475569;
+    --ml-accent: #1d4ed8;
+    --ml-border: #cbd5e1;
+    --ml-blockquote-bg: #f8fafc;
+    --ml-table-header: #f1f5f9;
+    --ml-inline-code-bg: #f1f5f9;
+    --ml-inline-code-fg: #0f172a;
+    --ml-code-bg: #f8fafc;
+    --ml-code-fg: #0f172a;
+    --ml-code-border: #cbd5e1;
+    --ml-code-header-bg: #f1f5f9;
+    --ml-diagram-bg: #ffffff;
+    --ml-tok-comment: #64748b;
+    --ml-tok-keyword: #7c3aed;
+    --ml-tok-string: #047857;
+    --ml-tok-number: #b45309;
+    --ml-tok-function: #1d4ed8;
+    --ml-tok-type: #0369a1;
+    --ml-tok-var: #0f172a;
   }
 
-  .marklens-preview pre.ml-code-block,
-  .marklens-preview .ml-diagram-card,
+  .marklens-preview-inner {
+    max-width: 100% !important;
+  }
+
+  .marklens-preview h1,
+  .marklens-preview h2,
+  .marklens-preview h3,
+  .marklens-preview h4 {
+    color: #09090b !important;
+    border-bottom-color: #cbd5e1 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .marklens-preview :not(pre) > code {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .marklens-preview pre.ml-code-block {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .marklens-preview .ml-code-header {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border-bottom-color: #cbd5e1 !important;
+  }
+
+  .marklens-preview pre.ml-code-block code.hljs {
+    color: #0f172a !important;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .marklens-preview th {
+    background-color: #f1f5f9 !important;
+    color: #09090b !important;
+  }
+
+  .marklens-preview .ml-diagram-card {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .marklens-preview .ml-diagram-bar {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border-bottom-color: #cbd5e1 !important;
+  }
+
+  .marklens-preview .ml-diagram-stage {
+    display: block !important;
+    text-align: center !important;
+    padding: 12px !important;
+    overflow: visible !important;
+  }
+
+  .marklens-preview .ml-diagram-stage svg {
+    display: block !important;
+    margin: 0 auto !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 225mm !important;
+  }
+
+  .ml-code-copy-btn {
+    display: none !important;
+  }
+
   .marklens-preview table,
   .marklens-preview blockquote {
     break-inside: avoid;

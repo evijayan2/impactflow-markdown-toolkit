@@ -16,8 +16,8 @@ import { ThemeStudioPanel } from './components/ThemeStudioPanel';
 import { ExtensionSourceView } from './components/ExtensionSourceView';
 import { KeybindingsView } from './components/KeybindingsView';
 import { computeDocumentStats, HeadingItem } from './utils/markdownEngine';
-import { DEFAULT_CUSTOM_CSS, getThemeById, READING_THEMES } from './utils/themeRegistry';
-import { buildVsixBlob, ExtensionBuildConfig } from './utils/extensionGenerator';
+import { DEFAULT_CUSTOM_CSS, getThemeById, SYSTEM_THEME_ID, THEME_OPTIONS } from './utils/themeRegistry';
+import { buildVsixBlob, EXTENSION_VERSION, ExtensionBuildConfig } from './utils/extensionGenerator';
 
 type TopSection = 'workbench' | 'themes' | 'extension' | 'keybindings';
 type EditorViewMode = 'preview' | 'split' | 'source';
@@ -28,7 +28,7 @@ const STORAGE_KEYS = {
   activeId: 'marklens.workspace.activeId.v1',
   themeId: 'marklens.themeId.v1',
   customCss: 'marklens.customCss.v1',
-  clickBehavior: 'marklens.clickBehavior.v1',
+  clickBehavior: 'marklens.clickBehavior.v2',
 };
 
 function loadInitialFiles(): WorkspaceDocFile[] {
@@ -66,11 +66,16 @@ export default function App() {
   const [viewMode, setViewMode] = useState<EditorViewMode>('preview');
   const [themeId, setThemeId] = useState<string>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEYS.themeId) || READING_THEMES[0].id;
+      return localStorage.getItem(STORAGE_KEYS.themeId) || SYSTEM_THEME_ID;
     } catch {
-      return READING_THEMES[0].id;
+      return SYSTEM_THEME_ID;
     }
   });
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false
+  );
   const [customCss, setCustomCss] = useState<string>(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.customCss) ?? DEFAULT_CUSTOM_CSS;
@@ -93,10 +98,13 @@ export default function App() {
     [files, activeFileId]
   );
 
-  const activeTheme = useMemo(() => getThemeById(themeId), [themeId]);
+  const activeTheme = useMemo(
+    () => getThemeById(themeId, systemPrefersDark),
+    [themeId, systemPrefersDark]
+  );
   const docStats = useMemo(
-    () => computeDocumentStats(activeFile?.content ?? ''),
-    [activeFile?.content]
+    () => computeDocumentStats(activeFile?.content ?? '', activeFile?.name ?? ''),
+    [activeFile?.content, activeFile?.name]
   );
 
   const extensionConfig: ExtensionBuildConfig = useMemo(
@@ -152,6 +160,14 @@ export default function App() {
     }
   }, [clickBehavior]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
     setTimeout(() => {
@@ -182,13 +198,16 @@ export default function App() {
 
   const handleCreateFile = useCallback((name: string) => {
     const id = `file-${Date.now()}`;
-    const stem = name.replace(/\.(md|markdown)$/i, '');
+    const isMmd = /\.(mmd|mermaid)$/i.test(name);
+    const stem = name.replace(/\.(md|markdown|mmd|mermaid)$/i, '');
     const created: WorkspaceDocFile = {
       id,
       name,
-      folder: 'docs',
+      folder: isMmd ? 'specs' : 'docs',
       updatedAt: 'Just now',
-      content: `# ${stem}\n\nStart writing Markdown, GFM tables, code blocks, or Mermaid / Graphviz / PlantUML diagrams.\n\n\`\`\`mermaid\nflowchart LR\n  Draft --> Review --> Publish\n\`\`\`\n`,
+      content: isMmd
+        ? `flowchart LR\n  Start([${stem}]) --> Process --> Done([Complete])\n`
+        : `# ${stem}\n\nStart writing Markdown, GFM tables, code blocks, or Mermaid / Graphviz / PlantUML diagrams.\n\n\`\`\`mermaid\nflowchart LR\n  Draft --> Review --> Publish\n\`\`\`\n`,
     };
     setFiles((prev) => [created, ...prev]);
     setActiveFileId(id);
@@ -245,34 +264,46 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = activeFile.name.replace(/\.(md|markdown)$/i, '.html');
+    a.download = activeFile.name.replace(/\.(md|markdown|mmd|mermaid)$/i, '.html');
     a.click();
     URL.revokeObjectURL(url);
     showNotice(`Exported ${a.download}`);
   }, [activeFile, showNotice]);
 
   const webviewBundleCacheRef = useRef<string | null>(null);
+  const iconBytesCacheRef = useRef<Uint8Array | null>(null);
 
   const handleDownloadVsix = useCallback(async () => {
     setIsZipping(true);
     try {
       let webviewBundle = webviewBundleCacheRef.current;
       if (!webviewBundle) {
-        const res = await fetch('/vsix/webview.bundle.js');
+        const res = await fetch(`/vsix/webview.bundle.js?v=${EXTENSION_VERSION}`, { cache: 'no-store' });
         if (!res.ok) {
           throw new Error(`Failed to load VSIX webview runtime (${res.status})`);
         }
         webviewBundle = await res.text();
         webviewBundleCacheRef.current = webviewBundle;
       }
-      const blob = await buildVsixBlob(extensionConfig, webviewBundle);
+
+      let iconBytes = iconBytesCacheRef.current;
+      if (!iconBytes) {
+        const iconRes = await fetch(`/vsix/icon.png?v=${EXTENSION_VERSION}`, { cache: 'no-store' });
+        if (iconRes.ok) {
+          iconBytes = new Uint8Array(await iconRes.arrayBuffer());
+          iconBytesCacheRef.current = iconBytes;
+        }
+      }
+
+      const blob = await buildVsixBlob(extensionConfig, webviewBundle, iconBytes ?? undefined);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'marklens-markdown-preview-1.0.0.vsix';
+      const filename = `${extensionConfig.extensionName}-${EXTENSION_VERSION}.vsix`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      showNotice('Downloaded marklens-markdown-preview-1.0.0.vsix');
+      showNotice(`Downloaded ${filename}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to build .vsix package';
       showNotice(msg);
@@ -394,9 +425,9 @@ export default function App() {
 
             {/* Editor / Preview Area */}
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
-              {/* Editor Title Bar */}
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
-                <div className="flex min-w-0 items-center gap-2.5">
+              {/* Compact Workbench Action Bar */}
+              <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setSidebarOpen((s) => !s)}
@@ -406,25 +437,6 @@ export default function App() {
                   >
                     <PanelLeft className="h-4 w-4" />
                   </button>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 truncate">
-                      <span className="text-slate-400 font-normal">{activeFile.folder}</span>
-                      <span className="text-slate-300" aria-hidden="true">/</span>
-                      <span className="truncate">{activeFile.name}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11.5px] text-slate-500 tabular-nums">
-                      <span>{docStats.words} {docStats.words === 1 ? 'word' : 'words'}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{docStats.readingMinutes} min read</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{docStats.diagrams} {docStats.diagrams === 1 ? 'diagram' : 'diagrams'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Title Bar Actions */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Segmented View Mode */}
                   <div
                     role="group"
                     aria-label="Document view mode"
@@ -470,26 +482,15 @@ export default function App() {
                       <span>Source</span>
                     </button>
                   </div>
+                </div>
 
-                  {/* Quick Toggle Button for previewing alongside editor */}
-                  <button
-                    type="button"
-                    onClick={handleToggleSplitBeside}
-                    aria-label="Toggle Preview Alongside Editor"
-                    title="Toggle preview alongside editor (Ctrl+\\)"
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      viewMode === 'split'
-                        ? 'border-blue-600 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Columns2 className="h-3.5 w-3.5" />
-                    <span className="hidden lg:inline">
-                      {viewMode === 'split' ? 'Close Split' : 'Split Preview'}
-                    </span>
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="hidden lg:inline text-xs text-slate-500 tabular-nums mr-1">
+                    {docStats.words} {docStats.words === 1 ? 'word' : 'words'} · {docStats.diagrams}{' '}
+                    {docStats.diagrams === 1 ? 'diagram' : 'diagrams'}
+                  </span>
 
-                  {/* Theme selector */}
+                  {/* Theme switcher */}
                   <div className="flex items-center gap-1">
                     <label htmlFor="workbench-theme-select" className="sr-only">
                       Reading theme
@@ -501,7 +502,7 @@ export default function App() {
                       aria-label="Reading theme"
                       className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:outline-none"
                     >
-                      {READING_THEMES.map((t) => (
+                      {THEME_OPTIONS.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.name}
                         </option>

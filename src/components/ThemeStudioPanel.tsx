@@ -1,6 +1,6 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import { DEFAULT_CUSTOM_CSS, READING_THEMES } from '../utils/themeRegistry';
+import { DEFAULT_CUSTOM_CSS, READING_THEMES, SYSTEM_THEME_ID } from '../utils/themeRegistry';
 
 interface ThemeStudioPanelProps {
   activeThemeId: string;
@@ -48,7 +48,7 @@ export const ThemeStudioPanel: React.FC<ThemeStudioPanelProps> = ({
               Reading Themes &amp; Custom CSS
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Changes apply live to the Workbench preview and compile directly into the exported VS Code extension.
+              Defaults to System appearance and compiles directly into your exported VS Code .vsix package.
             </p>
           </div>
           <button
@@ -68,7 +68,7 @@ export const ThemeStudioPanel: React.FC<ThemeStudioPanelProps> = ({
                 VS Code File Click Behavior
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                Controls <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">customEditors.priority</code> when clicking any <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">.md</code> file in Explorer.
+                Controls <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">customEditors.priority</code> when clicking any <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">.md</code> or <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">.mmd</code> file in Explorer.
               </p>
             </div>
             <div
@@ -99,16 +99,52 @@ export const ThemeStudioPanel: React.FC<ThemeStudioPanelProps> = ({
               ))}
             </div>
           </div>
+          {defaultClickBehavior === 'source' && (
+            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Note: Raw Source disables automatic preview-first opening in the downloaded .vsix. Choose Rendered Preview for click-to-render behavior.
+            </p>
+          )}
         </div>
 
         {/* Built-in CSS Themes */}
         <div>
           <h2 className="text-base font-semibold text-slate-900">Built-in CSS Themes</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Select a curated stylesheet calibrated for technical documentation and diagram contrast.
+            Select System (Auto) to match your OS/VS Code theme, or lock a curated stylesheet.
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => onSelectTheme(SYSTEM_THEME_ID)}
+              aria-pressed={activeThemeId === SYSTEM_THEME_ID}
+              className={`flex flex-col rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                activeThemeId === SYSTEM_THEME_ID
+                  ? 'border-blue-600 bg-white ring-1 ring-blue-600'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
+            >
+              <div className="mb-3 grid h-20 w-full grid-cols-2 overflow-hidden rounded-lg border border-slate-200/80">
+                <div className="flex flex-col justify-between bg-white p-2.5 text-slate-900">
+                  <span className="text-[11px] font-bold">Light</span>
+                  <span className="text-[10px] text-blue-600 font-semibold">Auto</span>
+                </div>
+                <div className="flex flex-col justify-between bg-slate-900 p-2.5 text-slate-100">
+                  <span className="text-[11px] font-bold">Dark</span>
+                  <span className="text-[10px] text-blue-400 font-semibold">Sync</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-900">System (Auto)</span>
+                <span className="text-xs text-slate-500">
+                  {activeThemeId === SYSTEM_THEME_ID ? 'Active' : 'Default'}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Follows your OS or VS Code light/dark appearance automatically
+              </p>
+            </button>
+
             {READING_THEMES.map((theme) => {
               const selected = theme.id === activeThemeId;
               return (

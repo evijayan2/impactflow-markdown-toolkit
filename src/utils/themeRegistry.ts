@@ -10,6 +10,8 @@ export interface ReadingTheme {
   extraCss: string;
 }
 
+export const SYSTEM_THEME_ID = 'system';
+
 export const READING_THEMES: ReadingTheme[] = [
   {
     id: 'github-clean',
@@ -208,6 +210,15 @@ export const READING_THEMES: ReadingTheme[] = [
   },
 ];
 
+export const THEME_OPTIONS = [
+  {
+    id: SYSTEM_THEME_ID,
+    name: 'System (Auto)',
+    summary: 'Follows your OS or VS Code light/dark appearance automatically',
+  },
+  ...READING_THEMES.map((t) => ({ id: t.id, name: t.name, summary: t.summary })),
+];
+
 export const DEFAULT_CUSTOM_CSS = `/* Custom CSS overrides applied directly to the Markdown preview pane */
 .marklens-preview {
   /* Example: refine reading measure or paragraph rhythm */
@@ -219,7 +230,13 @@ export const DEFAULT_CUSTOM_CSS = `/* Custom CSS overrides applied directly to t
 }
 `;
 
-export function getThemeById(themeId: string): ReadingTheme {
+export function getThemeById(themeId: string, systemPrefersDark = false): ReadingTheme {
+  if (themeId === SYSTEM_THEME_ID) {
+    return (
+      READING_THEMES.find((t) => t.id === (systemPrefersDark ? 'technical-dark' : 'github-clean')) ??
+      READING_THEMES[0]
+    );
+  }
   return READING_THEMES.find((t) => t.id === themeId) ?? READING_THEMES[0];
 }
 

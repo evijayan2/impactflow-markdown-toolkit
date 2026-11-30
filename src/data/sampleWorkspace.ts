@@ -122,6 +122,20 @@ Webview --> Engineer : Updated Preview (< 25ms)
 `,
   },
   {
+    id: 'workflow-mmd',
+    name: 'WORKFLOW.mmd',
+    folder: 'specs',
+    updatedAt: 'Today, 09:50',
+    content: `flowchart TD
+  Start([Click .md or .mmd File]) --> Detect{Extension Type}
+  Detect -->|.md / .markdown| GFM[Compile GFM + Highlight + Diagrams]
+  Detect -->|.mmd / .mermaid| MMD[Compile Direct Mermaid SVG]
+  GFM --> Theme[Apply System or Custom CSS Theme]
+  MMD --> Theme
+  Theme --> Render[Display in VS Code Preview Pane]
+`,
+  },
+  {
     id: 'diagrams-showcase',
     name: 'DIAGRAMS_SHOWCASE.md',
     folder: 'specs',

@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import mermaid from 'mermaid';
 import { instance as loadViz } from '@viz-js/viz';
-import { compileMarkdown, ExtractedDiagram } from '../utils/markdownEngine';
+import { compileDocument, ExtractedDiagram, HeadingItem } from '../utils/markdownEngine';
 import { renderPlantUmlToSvg } from '../utils/plantumlRenderer';
 import { buildThemeCss, ReadingTheme } from '../utils/themeRegistry';
+import { normalizeRenderedSvg, prepareHtmlForPdfExport, PRINT_LIGHT_THEME_CSS } from '../utils/pdfExport';
 
 interface MarkdownPreviewPaneProps {
   markdown: string;
@@ -12,7 +13,7 @@ interface MarkdownPreviewPaneProps {
   theme: ReadingTheme;
   customCss: string;
   scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
-  onHeadingsParsed?: (headings: ReturnType<typeof compileMarkdown>['headings']) => void;
+  onHeadingsParsed?: (headings: HeadingItem[]) => void;
   onExportHtmlReady?: (getter: () => string) => void;
 }
 
@@ -51,8 +52,8 @@ export const MarkdownPreviewPane: React.FC<MarkdownPreviewPaneProps> = ({
   const stageRef = useRef<HTMLDivElement>(null);
 
   const compiled = useMemo(() => {
-    return compileMarkdown(markdown, sanitizeHtml);
-  }, [markdown]);
+    return compileDocument(markdown, fileName, sanitizeHtml);
+  }, [markdown, fileName]);
 
   const themeCss = useMemo(() => {
     return buildThemeCss(theme, customCss);
@@ -65,7 +66,7 @@ export const MarkdownPreviewPane: React.FC<MarkdownPreviewPaneProps> = ({
   useEffect(() => {
     if (!onExportHtmlReady) return;
     onExportHtmlReady(() => {
-      const innerHtml = stageRef.current?.innerHTML ?? compiled.html;
+      const innerHtml = stageRef.current ? prepareHtmlForPdfExport(stageRef.current) : compiled.html;
       return `<!doctype html>
 <html lang="en">
 <head>
@@ -76,16 +77,17 @@ export const MarkdownPreviewPane: React.FC<MarkdownPreviewPaneProps> = ({
 ${themeCss}
 body { margin: 0; padding: 32px 24px; background: var(--ml-bg, #fff); color: var(--ml-fg, #0f172a); }
 .marklens-preview { max-width: var(--ml-max-width, 78ch); margin: 0 auto; }
-.marklens-preview pre.ml-code-block { border: 1px solid var(--ml-border, #e2e8f0); border-radius: 8px; overflow: hidden; }
+.marklens-preview :not(pre) > code { font-family: monospace; font-size: 0.875em; padding: 0.15em 0.4em; border-radius: 5px; background: var(--ml-inline-code-bg, rgba(148,163,184,0.15)); color: var(--ml-inline-code-fg, var(--ml-fg)); }
+.marklens-preview pre.ml-code-block { border: 1px solid var(--ml-border, #e2e8f0); border-radius: 8px; overflow: hidden; background: var(--ml-code-bg, #f8fafc); }
 .marklens-preview .ml-code-header { display: flex; justify-content: space-between; padding: 6px 12px; border-bottom: 1px solid var(--ml-border, #e2e8f0); font-size: 12px; }
 .marklens-preview .ml-code-copy-btn { display: none; }
-.marklens-preview pre.ml-code-block code.hljs { display: block; padding: 14px; overflow-x: auto; font-family: monospace; font-size: 13px; }
-.marklens-preview .ml-diagram-card { border: 1px solid var(--ml-border, #e2e8f0); border-radius: 10px; margin: 20px 0; overflow: hidden; }
+.marklens-preview pre.ml-code-block code.hljs { display: block; padding: 14px; overflow-x: auto; font-family: monospace; font-size: 13px; color: var(--ml-code-fg, #1e293b); }
+.marklens-preview .ml-diagram-card { border: 1px solid var(--ml-border, #e2e8f0); border-radius: 10px; margin: 20px 0; overflow: hidden; background: var(--ml-diagram-bg, #fff); }
 .marklens-preview .ml-diagram-bar { padding: 6px 12px; border-bottom: 1px solid var(--ml-border, #e2e8f0); font-size: 12px; display: flex; justify-content: space-between; }
 .marklens-preview .ml-diagram-stage { padding: 16px; display: flex; justify-content: center; background: #fff; }
 .marklens-preview table { width: 100%; border-collapse: collapse; margin: 16px 0; }
 .marklens-preview th, .marklens-preview td { padding: 8px 12px; border: 1px solid var(--ml-border, #e2e8f0); text-align: left; }
-@media print { @page { size: A4; margin: 16mm; } pre, table, blockquote, .ml-diagram-card { break-inside: avoid; } }
+${PRINT_LIGHT_THEME_CSS}
 </style>
 </head>
 <body>
@@ -122,6 +124,8 @@ body { margin: 0; padding: 32px 24px; background: var(--ml-bg, #fff); color: var
           const { svg } = renderPlantUmlToSvg(diag.code);
           if (!cancelled) {
             slot.innerHTML = sanitizeSvg(svg);
+            const svgEl = slot.querySelector<SVGElement>('svg');
+            if (svgEl) normalizeRenderedSvg(svgEl);
           }
           return;
         }
@@ -131,6 +135,7 @@ body { margin: 0; padding: 32px 24px; background: var(--ml-bg, #fff); color: var
           const svgEl = viz.renderSVGElement(diag.code);
           if (!cancelled) {
             slot.innerHTML = '';
+            normalizeRenderedSvg(svgEl);
             slot.appendChild(svgEl);
           }
           return;
@@ -141,6 +146,8 @@ body { margin: 0; padding: 32px 24px; background: var(--ml-bg, #fff); color: var
           const { svg } = await mermaid.render(renderId, diag.code);
           if (!cancelled) {
             slot.innerHTML = sanitizeSvg(svg);
+            const svgEl = slot.querySelector<SVGElement>('svg');
+            if (svgEl) normalizeRenderedSvg(svgEl);
           }
         }
       } catch (err) {

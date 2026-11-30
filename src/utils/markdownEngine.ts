@@ -32,9 +32,13 @@ export interface CompiledMarkdownResult {
   stats: DocumentStats;
 }
 
-const MERMAID_LANGS = new Set(['mermaid']);
+const MERMAID_LANGS = new Set(['mermaid', 'mmd']);
 const GRAPHVIZ_LANGS = new Set(['dot', 'graphviz', 'gv']);
 const PLANTUML_LANGS = new Set(['plantuml', 'puml', 'uml']);
+
+export function isMermaidFilename(fileName: string): boolean {
+  return /\.(mmd|mermaid)$/i.test(fileName.trim());
+}
 
 export function normalizeDiagramLanguage(lang: string): DiagramLanguage | null {
   const clean = lang.trim().toLowerCase().split(/\s+/)[0] || '';
@@ -62,6 +66,15 @@ export function escapeHtml(raw: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function decodeBasicEntities(raw: string): string {
+  return raw
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
 }
 
 export function extractHeadings(markdown: string): HeadingItem[] {
@@ -106,16 +119,28 @@ export function extractHeadings(markdown: string): HeadingItem[] {
   return headings;
 }
 
-export function computeDocumentStats(markdown: string): DocumentStats {
-  const lines = markdown ? markdown.split(/\r?\n/).length : 0;
-  const headings = extractHeadings(markdown).length;
+export function computeDocumentStats(content: string, fileName = ''): DocumentStats {
+  const lines = content ? content.split(/\r?\n/).length : 0;
 
+  if (isMermaidFilename(fileName)) {
+    const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+    return {
+      words,
+      lines,
+      readingMinutes: 1,
+      headings: 0,
+      codeBlocks: 0,
+      diagrams: content.trim() ? 1 : 0,
+    };
+  }
+
+  const headings = extractHeadings(content).length;
   let codeBlocks = 0;
   let diagrams = 0;
   let inFence = false;
   let fenceChar = '';
 
-  for (const line of markdown.split(/\r?\n/)) {
+  for (const line of content.split(/\r?\n/)) {
     const fenceMatch = line.match(/^\s*(```+|~~~+)\s*([a-zA-Z0-9_-]*)/);
     if (fenceMatch) {
       const marker = fenceMatch[1][0];
@@ -135,7 +160,7 @@ export function computeDocumentStats(markdown: string): DocumentStats {
     }
   }
 
-  const strippedWords = markdown
+  const strippedWords = content
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/[#>*`~\-|[\]()]/g, ' ')
     .trim();
@@ -152,13 +177,37 @@ export function computeDocumentStats(markdown: string): DocumentStats {
   };
 }
 
-export function decodeBasicEntities(raw: string): string {
-  return raw
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+export function compileDocument(
+  content: string,
+  fileName = '',
+  sanitize?: (html: string) => string
+): CompiledMarkdownResult {
+  if (isMermaidFilename(fileName)) {
+    const trimmed = content.trim();
+    const diagramId = 'ml-diagram-1';
+    const rawHtml = trimmed
+      ? `<div class="ml-diagram-card" data-diagram-id="${diagramId}" data-diagram-lang="mermaid">
+  <div class="ml-diagram-bar">
+    <span>Mermaid Diagram</span>
+    <span class="font-mono text-[11px] opacity-75">mmd</span>
+  </div>
+  <div class="ml-diagram-stage" data-diagram-stage="${diagramId}">
+    <span class="text-xs opacity-65">Rendering Mermaid Diagram...</span>
+  </div>
+</div>\n`
+      : `<p class="text-sm opacity-70">Empty Mermaid (.mmd) diagram file. Switch to Split or Source to write diagram syntax.</p>`;
+
+    return {
+      html: sanitize ? sanitize(rawHtml) : rawHtml,
+      headings: [],
+      diagrams: trimmed
+        ? [{ id: diagramId, language: 'mermaid', rawLanguage: 'mmd', code: trimmed }]
+        : [],
+      stats: computeDocumentStats(content, fileName),
+    };
+  }
+
+  return compileMarkdown(content, sanitize);
 }
 
 export function compileMarkdown(

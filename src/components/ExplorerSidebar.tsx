@@ -50,10 +50,11 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
     e.preventDefault();
     const cleaned = newName.trim();
     if (!cleaned) {
-      setCreateError('Enter a filename such as DESIGN_DOC.md');
+      setCreateError('Enter a filename such as DESIGN.md or FLOW.mmd');
       return;
     }
-    const finalName = cleaned.endsWith('.md') || cleaned.endsWith('.markdown') ? cleaned : `${cleaned}.md`;
+    const hasKnownExt = /\.(md|markdown|mmd|mermaid)$/i.test(cleaned);
+    const finalName = hasKnownExt ? cleaned : `${cleaned}.md`;
     onCreateFile(finalName);
     setNewName('');
     setCreateError('');
@@ -101,7 +102,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
           <input
             ref={uploadInputRef}
             type="file"
-            accept=".md,.markdown,.txt"
+            accept=".md,.markdown,.mmd,.mermaid,.txt"
             className="hidden"
             onChange={handleFileInput}
           />
@@ -116,8 +117,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter .md files..."
-            aria-label="Filter Markdown files"
+            placeholder="Filter .md / .mmd files..."
+            aria-label="Filter Markdown and Mermaid files"
             className="w-full rounded-md border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
           />
         </div>

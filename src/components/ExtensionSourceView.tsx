@@ -37,11 +37,21 @@ export const ExtensionSourceView: React.FC<ExtensionSourceViewProps> = ({
     >
       {/* Left file list */}
       <aside className="flex w-full flex-col border-b border-slate-200 bg-white md:w-72 md:border-b-0 md:border-r shrink-0">
-        <div className="border-b border-slate-200 px-4 py-3.5">
-          <h1 className="text-sm font-bold text-slate-900">VS Code VSIX Package</h1>
-          <p className="mt-1 text-xs text-slate-600">
-            Pre-compiled .vsix archive with OPC manifests, CommonJS host, and offline diagram runtime.
-          </p>
+        <div className="flex items-start gap-3 border-b border-slate-200 px-4 py-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
+            <img
+              src="/src/assets/images/marklens_extension_logo_1796048918999.jpg"
+              alt="MarkLens extension logo"
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold text-slate-900">VS Code VSIX Package</h1>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Includes PNG icon, .mmd support, and GitHub Actions Open VSX release workflow.
+            </p>
+          </div>
         </div>
 
         <nav aria-label="Generated extension files" className="flex-1 overflow-y-auto p-2">

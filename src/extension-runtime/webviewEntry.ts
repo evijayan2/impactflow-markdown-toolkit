@@ -1,9 +1,10 @@
 import DOMPurify from 'dompurify';
 import mermaid from 'mermaid';
 import { instance as loadViz } from '@viz-js/viz';
-import { compileMarkdown } from '../utils/markdownEngine';
+import { compileDocument } from '../utils/markdownEngine';
 import { renderPlantUmlToSvg } from '../utils/plantumlRenderer';
-import { buildThemeCss, getThemeById } from '../utils/themeRegistry';
+import { buildThemeCss, getThemeById, SYSTEM_THEME_ID } from '../utils/themeRegistry';
+import { normalizeRenderedSvg, prepareHtmlForPdfExport } from '../utils/pdfExport';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: unknown): void;
@@ -33,17 +34,26 @@ type InboundMessage = RenderMessage | ThemeMessage | RequestPdfMessage;
 
 const vscode = acquireVsCodeApi();
 const root = document.getElementById('ml-root') as HTMLElement | null;
-const titleEl = document.getElementById('ml-filename') as HTMLElement | null;
-const splitBtn = document.getElementById('ml-split-btn');
-const pdfBtn = document.getElementById('ml-pdf-btn');
 const themeStyleEl = document.createElement('style');
 document.head.appendChild(themeStyleEl);
 
 let lastText = '';
-let lastThemeId = 'github-clean';
+let lastFileName = '';
+let lastThemeId = SYSTEM_THEME_ID;
 let lastCustomCss = '';
 let mermaidReady = false;
 let vizPromise: ReturnType<typeof loadViz> | null = null;
+
+function detectSystemDark(): boolean {
+  const body = document.body;
+  if (body.classList.contains('vscode-dark') || body.classList.contains('vscode-high-contrast')) {
+    return true;
+  }
+  if (body.classList.contains('vscode-light')) {
+    return false;
+  }
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
 function sanitizeHtml(raw: string): string {
   return DOMPurify.sanitize(raw, {
@@ -59,15 +69,15 @@ function sanitizeSvg(rawSvg: string): string {
 }
 
 function applyTheme(themeId: string, customCss: string) {
-  const theme = getThemeById(themeId);
+  const theme = getThemeById(themeId, detectSystemDark());
   themeStyleEl.textContent = buildThemeCss(theme, customCss);
 }
 
-async function renderMarkdownDocument(text: string, themeId: string, customCss: string) {
+async function renderDocument(text: string, fileName: string, themeId: string, customCss: string) {
   if (!root) return;
   applyTheme(themeId, customCss);
 
-  const compiled = compileMarkdown(text, sanitizeHtml);
+  const compiled = compileDocument(text, fileName, sanitizeHtml);
   root.innerHTML = `<div class="marklens-preview-inner">${compiled.html}</div>`;
 
   if (!mermaidReady) {
@@ -88,15 +98,20 @@ async function renderMarkdownDocument(text: string, themeId: string, customCss: 
       if (diag.language === 'plantuml') {
         const { svg } = renderPlantUmlToSvg(diag.code);
         slot.innerHTML = sanitizeSvg(svg);
+        const svgEl = slot.querySelector<SVGElement>('svg');
+        if (svgEl) normalizeRenderedSvg(svgEl);
       } else if (diag.language === 'graphviz') {
         if (!vizPromise) vizPromise = loadViz();
         const viz = await vizPromise;
         const svgEl = viz.renderSVGElement(diag.code);
         slot.innerHTML = '';
+        normalizeRenderedSvg(svgEl);
         slot.appendChild(svgEl);
       } else if (diag.language === 'mermaid') {
         const { svg } = await mermaid.render(`ml-vsc-mmd-${Date.now()}-${i}`, diag.code);
         slot.innerHTML = sanitizeSvg(svg);
+        const svgEl = slot.querySelector<SVGElement>('svg');
+        if (svgEl) normalizeRenderedSvg(svgEl);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Diagram syntax error';
@@ -104,19 +119,6 @@ async function renderMarkdownDocument(text: string, themeId: string, customCss: 
     }
   }
 }
-
-splitBtn?.addEventListener('click', () => {
-  vscode.postMessage({ type: 'toggleSplit' });
-});
-
-pdfBtn?.addEventListener('click', () => {
-  if (!root) return;
-  vscode.postMessage({
-    type: 'exportPdf',
-    html: root.innerHTML,
-    css: themeStyleEl.textContent || '',
-  });
-});
 
 root?.addEventListener('click', async (event) => {
   const target = event.target as HTMLElement | null;
@@ -135,15 +137,31 @@ root?.addEventListener('click', async (event) => {
   }
 });
 
+// React live when VS Code or OS switches light/dark theme while 'system' is active
+const bodyObserver = new MutationObserver(() => {
+  if (lastThemeId === SYSTEM_THEME_ID) {
+    applyTheme(lastThemeId, lastCustomCss);
+  }
+});
+bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+if (typeof window.matchMedia === 'function') {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (lastThemeId === SYSTEM_THEME_ID) {
+      applyTheme(lastThemeId, lastCustomCss);
+    }
+  });
+}
+
 window.addEventListener('message', (event: MessageEvent<InboundMessage>) => {
   const msg = event.data;
   if (!msg) return;
   if (msg.type === 'render') {
     lastText = msg.text;
-    lastThemeId = msg.theme || lastThemeId;
+    lastFileName = msg.fileName || '';
+    lastThemeId = msg.theme || SYSTEM_THEME_ID;
     lastCustomCss = msg.customCss ?? lastCustomCss;
-    if (titleEl) titleEl.textContent = msg.fileName;
-    void renderMarkdownDocument(lastText, lastThemeId, lastCustomCss);
+    void renderDocument(lastText, lastFileName, lastThemeId, lastCustomCss);
   } else if (msg.type === 'theme') {
     lastThemeId = msg.theme;
     if (msg.customCss !== undefined) lastCustomCss = msg.customCss;
@@ -151,7 +169,7 @@ window.addEventListener('message', (event: MessageEvent<InboundMessage>) => {
   } else if (msg.type === 'requestPdfHtml' && root) {
     vscode.postMessage({
       type: 'exportPdf',
-      html: root.innerHTML,
+      html: prepareHtmlForPdfExport(root),
       css: themeStyleEl.textContent || '',
     });
   }

@@ -1,0 +1,52 @@
+name: Build and Publish VS Code Extension
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies and compile extension
+        run: |
+          npm ci
+          npm run compile
+
+      - name: Package .vsix into release folder
+        run: |
+          mkdir -p release
+          npx @vscode/vsce package --out release/
+
+      - name: Upload release folder artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: marklens-vsix-release
+          path: release/*.vsix
+
+      - name: Create GitHub Release with .vsix
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.vsix
+
+      - name: Publish to Open VSX Registry
+        env:
+          OPEN_VSX_TOKEN: ${{ secrets.OPEN_VSX_TOKEN }}
+        run: |
+          npx ovsx publish release/*.vsix -p "$OPEN_VSX_TOKEN"

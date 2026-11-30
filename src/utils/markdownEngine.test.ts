@@ -1,12 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  compileDocument,
   compileMarkdown,
   computeDocumentStats,
   extractHeadings,
+  isMermaidFilename,
   normalizeDiagramLanguage,
   slugifyHeading,
 } from './markdownEngine';
+
+test('isMermaidFilename detects .mmd and .mermaid extensions', () => {
+  assert.equal(isMermaidFilename('WORKFLOW.mmd'), true);
+  assert.equal(isMermaidFilename('diagram.MERMAID'), true);
+  assert.equal(isMermaidFilename('README.md'), false);
+});
+
+test('compileDocument compiles standalone .mmd files directly as Mermaid diagrams', () => {
+  const res = compileDocument('flowchart LR\n  A --> B', 'WORKFLOW.mmd');
+  assert.equal(res.diagrams.length, 1);
+  assert.equal(res.diagrams[0].language, 'mermaid');
+  assert.equal(res.diagrams[0].code, 'flowchart LR\n  A --> B');
+  assert.equal(res.stats.diagrams, 1);
+});
 
 test('normalizeDiagramLanguage maps mermaid, graphviz, and plantuml aliases', () => {
   assert.equal(normalizeDiagramLanguage('mermaid'), 'mermaid');
