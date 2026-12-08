@@ -12,9 +12,9 @@ export const INITIAL_WORKSPACE_FILES: WorkspaceDocFile[] = [
     name: 'README.md',
     folder: 'docs',
     updatedAt: 'Today, 09:42',
-    content: `# MarkLens Custom Editor
+    content: `# ImpactFlow Markdown Toolkit Custom Editor
 
-Welcome to **MarkLens**, a lightweight VS Code extension that replaces raw Markdown source with a crisp, rendered reading surface the moment you click any \`.md\` file in the Explorer.
+Welcome to **ImpactFlow Markdown Toolkit**, a lightweight VS Code extension that replaces raw Markdown source with a crisp, rendered reading surface the moment you click any \`.md\` file in the Explorer.
 
 > Tip: Click **Split Editor** in the toolbar above (or press \`Ctrl+K V\`) to inspect and edit the raw Markdown source side-by-side with live synchronized rendering.
 
@@ -73,12 +73,12 @@ flowchart LR
     updatedAt: 'Today, 09:18',
     content: `# System Architecture
 
-MarkLens separates the **VS Code Extension Host** from the **Sandboxed Webview Renderer** so typing stays responsive even on 2,000-line technical specifications.
+ImpactFlow Markdown Toolkit separates the **VS Code Extension Host** from the **Sandboxed Webview Renderer** so typing stays responsive even on 2,000-line technical specifications.
 
 ## Component Topology (Graphviz DOT)
 
 \`\`\`dot
-digraph MarkLensArchitecture {
+digraph ImpactFlowMarkdownToolkitArchitecture {
   rankdir=LR;
   node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#475569", fontname="Plus Jakarta Sans"];
   edge [color="#64748b", fontname="Plus Jakarta Sans", fontsize=10];
@@ -142,7 +142,7 @@ Webview --> Engineer : Updated Preview (< 25ms)
     updatedAt: 'Yesterday',
     content: `# Technical Modeling & Diagram Showcase
 
-MarkLens renders **Mermaid**, **Graphviz DOT**, and **PlantUML** fenced code blocks directly inside the reading surface.
+ImpactFlow Markdown Toolkit renders **Mermaid**, **Graphviz DOT**, and **PlantUML** fenced code blocks directly inside the reading surface.
 
 ## 1. Mermaid Sequence Diagram
 
@@ -151,7 +151,7 @@ sequenceDiagram
   autonumber
   participant Author as Technical Writer
   participant Editor as VS Code Source
-  participant Preview as MarkLens Webview
+  participant Preview as ImpactFlow Markdown Toolkit Webview
   Author->>Editor: Save architecture.md
   Editor-->>Preview: Sync buffer diff
   Preview->>Preview: Render SVG diagrams
@@ -218,7 +218,7 @@ MarkdownCustomEditorProvider --> ThemeRegistry : applies
     updatedAt: 'Nov 28',
     content: `# Extension Configuration & Commands
 
-Configure **MarkLens** in user or workspace \`settings.json\`, or invoke commands from the VS Code Command Palette.
+Configure **ImpactFlow Markdown Toolkit** in user or workspace \`settings.json\`, or invoke commands from the VS Code Command Palette.
 
 ## Extension Manifest Contribution
 
@@ -228,7 +228,7 @@ Configure **MarkLens** in user or workspace \`settings.json\`, or invoke command
     "customEditors": [
       {
         "viewType": "marklens.markdownEditor",
-        "displayName": "MarkLens Preview",
+        "displayName": "ImpactFlow Markdown Toolkit Preview",
         "selector": [{ "filenamePattern": "*.md" }],
         "priority": "default"
       }
@@ -273,7 +273,7 @@ npx @vscode/vsce package
 
 ## v1.0.0 — Preview-First Release
 
-- **Default Click-to-Render**: Clicking any \`.md\` file opens MarkLens Preview directly instead of raw text.
+- **Default Click-to-Render**: Clicking any \`.md\` file opens ImpactFlow Markdown Toolkit Preview directly instead of raw text.
 - **Side-by-Side Toggle**: Added editor title bar action and \`Ctrl+K V\` keybinding to open source beside preview.
 - **5 Built-in CSS Themes**: GitHub Clean, Editorial Serif, Technical Dark, Solarized Paper, and Nordic Slate.
 - **PDF & Standalone HTML Export**: Print-isolated A4 layout preserving diagrams and code highlighting.

@@ -47,7 +47,7 @@ jobs:
       - name: Upload release folder artifact
         uses: actions/upload-artifact@v4
         with:
-          name: marklens-vsix-release
+          name: impactflow-markdown-toolkit-vsix-release
           path: release/*.vsix
 
       - name: Create GitHub Release with .vsix

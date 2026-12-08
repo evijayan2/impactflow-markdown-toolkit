@@ -118,22 +118,22 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
       commands: [
         {
           command: 'marklens.toggleSplitEditor',
-          title: 'MarkLens: Toggle Preview Alongside Editor',
+          title: `${config.displayName}: Toggle Preview Alongside Editor`,
           icon: '$(split-horizontal)',
         },
         {
           command: 'marklens.openSourceEditor',
-          title: 'MarkLens: Open Raw Source',
+          title: `${config.displayName}: Open Raw Source`,
           icon: '$(code)',
         },
         {
           command: 'marklens.exportPdf',
-          title: 'MarkLens: Export Rendered Preview as PDF',
+          title: `${config.displayName}: Export Rendered Preview as PDF`,
           icon: '$(file-pdf)',
         },
         {
           command: 'marklens.selectTheme',
-          title: 'MarkLens: Switch Reading Theme',
+          title: `${config.displayName}: Switch Reading Theme`,
           icon: '$(color-mode)',
         },
       ],
@@ -181,7 +181,7 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
           'marklens.openInPreviewByDefault': {
             type: 'boolean',
             default: config.defaultOpenBehavior !== 'source',
-            description: 'Automatically associate *.md, *.markdown, *.mmd, and *.mermaid files with MarkLens Preview so clicking them opens rendered preview by default.',
+            description: `Automatically associate *.md, *.markdown, *.mmd, and *.mermaid files with ${config.displayName} Preview so clicking them opens rendered preview by default.`,
           },
           'marklens.defaultTheme': {
             type: 'string',
@@ -211,7 +211,7 @@ function buildPackageJsonObject(config: ExtensionBuildConfig) {
 }
 
 function buildPreviewCss(config: ExtensionBuildConfig): string {
-  return `/* MarkLens VS Code Webview Stylesheet (Headerless Display Surface) */
+  return `/* ${config.displayName} VS Code Webview Stylesheet (Headerless Display Surface) */
 :root {
   --ml-bg: #ffffff;
   --ml-fg: #1e293b;
@@ -915,7 +915,7 @@ class MarkdownCustomEditorProvider {
         return;
       }
     }
-    vscode.window.showInformationMessage("Open the MarkLens preview pane first to export PDF.");
+    vscode.window.showInformationMessage("Open the ${config.displayName} preview pane first to export PDF.");
   }
 
   async exportHtmlToPdf(renderedHtml, dynamicCss, sourceUri) {
@@ -1042,7 +1042,7 @@ jobs:
       - name: Upload release folder artifact
         uses: actions/upload-artifact@v4
         with:
-          name: marklens-vsix-release
+          name: impactflow-markdown-toolkit-vsix-release
           path: release/*.vsix
 
       - name: Create GitHub Release with .vsix

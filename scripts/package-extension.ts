@@ -5,9 +5,9 @@ import { buildVsixUint8Array, EXTENSION_VERSION } from '../src/utils/extensionGe
 
 const root = process.cwd();
 const config = {
-  publisher: 'marklens',
-  extensionName: 'marklens-markdown-preview',
-  displayName: 'MarkLens',
+  publisher: 'impactflowlabs',
+  extensionName: 'impactflow-markdown-toolkit',
+  displayName: 'ImpactFlow Markdown Toolkit',
   defaultTheme: 'system',
   customCss: '',
   defaultOpenBehavior: 'preview' as const,

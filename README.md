@@ -1,9 +1,9 @@
 
-# Run and deploy your AI Studio app
+# ImpactFlow Markdown Toolkit
 
-This contains everything you need to run your app locally.
+A workbench for building and previewing a VS Code Markdown extension, including themes, diagrams, and VSIX packaging.
 
-## Run Locally
+## Run locally
 
 **Prerequisites:**  Node.js
 

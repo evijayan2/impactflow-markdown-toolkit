@@ -41,7 +41,7 @@ export const ExtensionSourceView: React.FC<ExtensionSourceViewProps> = ({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
             <img
               src="/src/assets/images/marklens_extension_logo_1796048918999.jpg"
-              alt="MarkLens extension logo"
+              alt="ImpactFlow Markdown Toolkit extension logo"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
             />

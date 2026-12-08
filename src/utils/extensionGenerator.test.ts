@@ -13,9 +13,9 @@ import {
 
 test('generateExtensionFiles configures *.md, *.mmd selectors, icon, license, system theme, and GitHub Actions Open VSX workflow', () => {
   const files = generateExtensionFiles({
-    publisher: 'marklens',
-    extensionName: 'marklens-markdown-preview',
-    displayName: 'MarkLens',
+    publisher: 'impactflowlabs',
+    extensionName: 'impactflow-markdown-toolkit',
+    displayName: 'ImpactFlow Markdown Toolkit',
     defaultTheme: 'system',
     customCss: '.marklens-preview { color: #111; }',
     defaultOpenBehavior: 'preview',
@@ -25,6 +25,9 @@ test('generateExtensionFiles configures *.md, *.mmd selectors, icon, license, sy
   assert.ok(pkgFile);
   const pkg = JSON.parse(pkgFile.content);
   assert.equal(pkg.version, EXTENSION_VERSION);
+  assert.equal(pkg.publisher, 'impactflowlabs');
+  assert.equal(pkg.name, 'impactflow-markdown-toolkit');
+  assert.equal(pkg.displayName, 'ImpactFlow Markdown Toolkit');
   assert.equal(pkg.contributes.customEditors[0].priority, 'default');
   assert.equal(pkg.contributes.configuration.properties['marklens.openInPreviewByDefault'].default, true);
   assert.ok(pkg.activationEvents.includes('onStartupFinished'));
@@ -46,9 +49,9 @@ test('generateExtensionFiles configures *.md, *.mmd selectors, icon, license, sy
 
 test('generateExtensionFiles sets option priority when source-first behavior is chosen', () => {
   const files = generateExtensionFiles({
-    publisher: 'marklens',
-    extensionName: 'marklens-markdown-preview',
-    displayName: 'MarkLens',
+    publisher: 'impactflowlabs',
+    extensionName: 'impactflow-markdown-toolkit',
+    displayName: 'ImpactFlow Markdown Toolkit',
     defaultTheme: 'technical-dark',
     customCss: '',
     defaultOpenBehavior: 'source',
@@ -64,9 +67,9 @@ test('generateExtensionFiles sets option priority when source-first behavior is 
 test('compiled extension host CommonJS files have valid syntax and headerless webview', () => {
   const extJs = generateCompiledExtensionJs();
   const editorJs = generateCompiledCustomEditorJs({
-    publisher: 'marklens',
-    extensionName: 'marklens-markdown-preview',
-    displayName: 'MarkLens',
+    publisher: 'impactflowlabs',
+    extensionName: 'impactflow-markdown-toolkit',
+    displayName: 'ImpactFlow Markdown Toolkit',
     defaultTheme: 'system',
     customCss: '.marklens-preview { font-size: 16px; }',
     defaultOpenBehavior: 'preview',
@@ -95,9 +98,9 @@ test('buildVsixUint8Array produces a valid OPC .vsix archive with icon, manifest
   const iconBytes = new Uint8Array(fs.readFileSync('public/vsix/icon.png'));
   const bytes = await buildVsixUint8Array(
     {
-      publisher: 'marklens',
-      extensionName: 'marklens-markdown-preview',
-      displayName: 'MarkLens',
+      publisher: 'impactflowlabs',
+      extensionName: 'impactflow-markdown-toolkit',
+      displayName: 'ImpactFlow Markdown Toolkit',
       defaultTheme: 'system',
       customCss: '.marklens-preview { color: #222; }',
       defaultOpenBehavior: 'preview',
@@ -119,7 +122,7 @@ test('buildVsixUint8Array produces a valid OPC .vsix archive with icon, manifest
   const manifestXml = await archive.file('extension.vsixmanifest')!.async('string');
   assert.ok(manifestXml.includes('<Icon>extension/media/icon.png</Icon>'));
   assert.ok(manifestXml.includes(`Version="${EXTENSION_VERSION}"`));
-  assert.ok(manifestXml.includes('Id="marklens-markdown-preview"'));
+  assert.ok(manifestXml.includes('Id="impactflow-markdown-toolkit"'));
 });
 
 test('compiled extension host redirects .md/.mmd (file and vscode-remote) to preview and syncs workspace/global editorAssociations', async () => {
@@ -130,9 +133,9 @@ test('compiled extension host redirects .md/.mmd (file and vscode-remote) to pre
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'marklens-host-test-'));
   const extJs = generateCompiledExtensionJs();
   const editorJs = generateCompiledCustomEditorJs({
-    publisher: 'marklens',
-    extensionName: 'marklens-markdown-preview',
-    displayName: 'MarkLens',
+    publisher: 'impactflowlabs',
+    extensionName: 'impactflow-markdown-toolkit',
+    displayName: 'ImpactFlow Markdown Toolkit',
     defaultTheme: 'system',
     customCss: '',
     defaultOpenBehavior: 'preview',

@@ -109,9 +109,9 @@ export default function App() {
 
   const extensionConfig: ExtensionBuildConfig = useMemo(
     () => ({
-      publisher: 'marklens',
-      extensionName: 'marklens-markdown-preview',
-      displayName: 'MarkLens',
+      publisher: 'impactflowlabs',
+      extensionName: 'impactflow-markdown-toolkit',
+      displayName: 'ImpactFlow Markdown Toolkit',
       defaultTheme: themeId,
       customCss,
       defaultOpenBehavior: clickBehavior,
@@ -362,7 +362,7 @@ export default function App() {
           }}
           className="text-base font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0"
         >
-          MarkLens
+          ImpactFlow Markdown Toolkit
         </a>
 
         <nav aria-label="Primary navigation" className="flex items-center gap-5 md:gap-7 overflow-x-auto">
